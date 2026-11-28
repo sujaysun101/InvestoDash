@@ -59,6 +59,12 @@ export function RunAnalysisCard({
         }),
       });
 
+      if (response.status === 402) {
+        setShowPaywall(true);
+        toast.error("Free analysis limit reached.");
+        return;
+      }
+
       if (!response.ok) {
         throw new Error("Analysis request failed.");
       }

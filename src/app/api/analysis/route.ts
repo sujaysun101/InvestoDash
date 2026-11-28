@@ -29,6 +29,25 @@ export async function POST(request: Request) {
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const { data: usageData } = await supabase
+      .from("usage_counters")
+      .select("used, limit_count")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const used = (usageData?.used as number | undefined) ?? 0;
+    const limit = (usageData?.limit_count as number | undefined) ?? 3;
+
+    if (used >= limit) {
+      return NextResponse.json(
+        {
+          error: "usage_exhausted",
+          message: "Free analysis limit reached.",
+        },
+        { status: 402 },
+      );
+    }
   }
 
   const body = requestSchema.parse(await request.json());

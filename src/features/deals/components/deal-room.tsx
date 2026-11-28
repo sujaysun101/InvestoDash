@@ -23,9 +23,11 @@ import { Deal, ThesisProfile } from "@/lib/types";
 export function DealRoom({
   deal,
   thesis,
+  usageRemaining,
 }: {
   deal: Deal;
   thesis: ThesisProfile | null;
+  usageRemaining: number;
 }) {
   const [notes, setNotes] = useState(deal.notes_html);
   const [status, setStatus] = useState(deal.status);
@@ -134,7 +136,7 @@ export function DealRoom({
             initialAnalysis={deal.analysis}
             parsedDeckText={parsedDeckText}
             thesis={thesis}
-            usageRemaining={deal.usage_remaining}
+            usageRemaining={usageRemaining}
           />
         </div>
 
