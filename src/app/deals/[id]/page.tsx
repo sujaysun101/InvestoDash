@@ -27,7 +27,12 @@ export default async function DealPage({
 
   return (
     <AppShell thesis={thesis} usage={usage} userEmail={user.email ?? null}>
-      <DealRoom deal={deal} thesis={thesis} usageRemaining={usage.remaining} />
+      <DealRoom
+        deal={deal}
+        thesis={thesis}
+        usageLimit={usage.limit}
+        usageRemaining={usage.remaining}
+      />
     </AppShell>
   );
 }

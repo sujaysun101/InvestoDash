@@ -24,10 +24,12 @@ export function DealRoom({
   deal,
   thesis,
   usageRemaining,
+  usageLimit,
 }: {
   deal: Deal;
   thesis: ThesisProfile | null;
   usageRemaining: number;
+  usageLimit: number;
 }) {
   const [notes, setNotes] = useState(deal.notes_html);
   const [status, setStatus] = useState(deal.status);
@@ -136,6 +138,7 @@ export function DealRoom({
             initialAnalysis={deal.analysis}
             parsedDeckText={parsedDeckText}
             thesis={thesis}
+            usageLimit={usageLimit}
             usageRemaining={usageRemaining}
           />
         </div>
