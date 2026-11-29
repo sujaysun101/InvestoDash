@@ -59,6 +59,11 @@ export function RunAnalysisCard({
         }),
       });
 
+      if (response.status === 402) {
+        setShowPaywall(true);
+        return;
+      }
+
       if (!response.ok) {
         throw new Error("Analysis request failed.");
       }

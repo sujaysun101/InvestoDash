@@ -30,6 +30,21 @@ if (dealRoom.includes('href="/"') && dealRoom.includes("Back to pipeline")) {
   failures.push("Deal room back link must point to /dashboard");
 }
 
+const demoLogin = read("src/app/api/demo-login/route.ts");
+if (!demoLogin.includes('redirectTo: "/dashboard"')) {
+  failures.push("Demo login must redirect to /dashboard");
+}
+
+const postLoginPage = read("src/app/auth/post-login/page.tsx");
+if (postLoginPage.includes('redirect("/compare")')) {
+  failures.push("Post-login page must not redirect to /compare");
+}
+
+const postLoginResolver = read("src/features/auth/components/post-login-resolver.tsx");
+if (postLoginResolver.includes('"/compare"')) {
+  failures.push("Post-login resolver must not send users to /compare");
+}
+
 if (failures.length > 0) {
   console.error("Navigation checks failed:\n");
   for (const failure of failures) {
