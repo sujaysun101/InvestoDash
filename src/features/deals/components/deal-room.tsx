@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowLeft, Globe } from "lucide-react";
+import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,8 +19,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DeckUpload } from "@/features/analysis/components/deck-upload";
 import { RunAnalysisCard } from "@/features/analysis/components/run-analysis-button";
+import { updateDealPipelineStatus } from "@/features/deals/server/actions";
 import { PIPELINE_STAGES } from "@/lib/constants";
-import { Deal, ThesisProfile } from "@/lib/types";
+import { Deal, PipelineStage, ThesisProfile } from "@/lib/types";
 
 export function DealRoom({
   deal,
@@ -27,9 +30,37 @@ export function DealRoom({
   deal: Deal;
   thesis: ThesisProfile | null;
 }) {
+  const router = useRouter();
+  const [isSavingStatus, startStatusTransition] = useTransition();
   const [notes, setNotes] = useState(deal.notes_html);
   const [status, setStatus] = useState(deal.status);
   const [parsedDeckText, setParsedDeckText] = useState("");
+
+  function handleStatusChange(nextStatus: PipelineStage) {
+    if (nextStatus === status) {
+      return;
+    }
+
+    const previousStatus = status;
+    setStatus(nextStatus);
+
+    startStatusTransition(async () => {
+      const result = await updateDealPipelineStatus(
+        deal.id,
+        nextStatus,
+        previousStatus,
+      );
+
+      if (!result.ok) {
+        setStatus(previousStatus);
+        toast.error(result.error);
+        return;
+      }
+
+      toast.success(`Moved to ${nextStatus}`);
+      router.refresh();
+    });
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -93,7 +124,8 @@ export function DealRoom({
                   {PIPELINE_STAGES.map((stage) => (
                     <Button
                       key={stage}
-                      onClick={() => setStatus(stage)}
+                      disabled={isSavingStatus}
+                      onClick={() => handleStatusChange(stage)}
                       type="button"
                       variant={status === stage ? "secondary" : "outline"}
                     >

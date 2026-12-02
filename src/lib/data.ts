@@ -1,6 +1,10 @@
 import { cookies } from "next/headers";
 
 import { DEMO_COOKIE_NAME, hasDemoCookie } from "@/lib/demo-auth";
+import {
+  applyMockOverrideToDeal,
+  applyMockOverrides,
+} from "@/lib/mock-deal-overrides";
 import { mockDeals, mockThesis, mockUsage } from "@/lib/mock-data";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Deal, ThesisProfile, UsageCounter } from "@/lib/types";
@@ -12,12 +16,20 @@ export async function loadDashboardData(): Promise<{
 }> {
   const cookieStore = cookies();
   if (hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value)) {
-    return { deals: mockDeals, thesis: mockThesis, usage: mockUsage };
+    return {
+      deals: applyMockOverrides(mockDeals),
+      thesis: mockThesis,
+      usage: mockUsage,
+    };
   }
 
   const supabase = createServerSupabaseClient();
   if (!supabase) {
-    return { deals: mockDeals, thesis: mockThesis, usage: mockUsage };
+    return {
+      deals: applyMockOverrides(mockDeals),
+      thesis: mockThesis,
+      usage: mockUsage,
+    };
   }
 
   const {
@@ -39,8 +51,10 @@ export async function loadDashboardData(): Promise<{
         .maybeSingle(),
     ]);
 
+  const dealsList = (dealsData as Deal[]) ?? mockDeals;
+
   return {
-    deals: (dealsData as Deal[]) ?? mockDeals,
+    deals: applyMockOverrides(dealsList),
     thesis: (thesisData as ThesisProfile) ?? mockThesis,
     usage:
       usageData && "limit_count" in usageData
@@ -59,13 +73,15 @@ export async function loadDashboardData(): Promise<{
 export async function loadDealById(id: string) {
   const cookieStore = cookies();
   if (hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value)) {
-    return mockDeals.find((deal) => deal.id === id) ?? null;
+    const deal = mockDeals.find((item) => item.id === id) ?? null;
+    return deal ? applyMockOverrideToDeal(deal) : null;
   }
 
   const supabase = createServerSupabaseClient();
 
   if (!supabase) {
-    return mockDeals.find((deal) => deal.id === id) ?? null;
+    const deal = mockDeals.find((item) => item.id === id) ?? null;
+    return deal ? applyMockOverrideToDeal(deal) : null;
   }
 
   const {
@@ -83,5 +99,6 @@ export async function loadDealById(id: string) {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  return (data as Deal | null) ?? null;
+  const deal = (data as Deal | null) ?? null;
+  return deal ? applyMockOverrideToDeal(deal) : null;
 }
