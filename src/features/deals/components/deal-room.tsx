@@ -223,7 +223,19 @@ export function DealRoom({
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <DeckUpload dealId={deal.id} onDeckParsed={setParsedDeckText} />
+              <DeckUpload
+                dealId={deal.id}
+                onDeckParsed={setParsedDeckText}
+                onUploadRecorded={() => router.refresh()}
+              />
+              {deal.deck_files[0] ? (
+                <p className="text-sm text-muted-foreground">
+                  Latest on file:{" "}
+                  <span className="text-foreground">
+                    {deal.deck_files[0].file_name}
+                  </span>
+                </p>
+              ) : null}
               {parsedDeckText ? (
                 <div className="rounded-2xl border border-border/60 bg-secondary/30 p-4 text-sm text-muted-foreground">
                   {parsedDeckText.slice(0, 320)}...

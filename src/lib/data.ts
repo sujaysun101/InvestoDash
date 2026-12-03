@@ -13,7 +13,8 @@ import { Deal, ThesisProfile, UsageCounter } from "@/lib/types";
 const DEALS_WITH_RELATIONS_SELECT = `
   *,
   deal_analysis (*),
-  deal_activity (id, title, note, timestamp)
+  deal_activity (id, title, note, timestamp),
+  deal_files (id, file_name, storage_path, mime_type, created_at)
 `;
 
 function resolveUsage(

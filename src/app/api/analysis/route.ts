@@ -91,6 +91,13 @@ export async function POST(request: Request) {
     });
 
     await supabase.rpc("increment_analysis_usage");
+
+    const verdict = fullAnalysis.recommendation.verdict;
+    await supabase.from("deal_activity").insert({
+      deal_id: body.dealId,
+      title: "AI analysis complete",
+      note: `Recommendation: ${verdict}. Thesis fit ${fullAnalysis.thesis_fit_score}/100.`,
+    });
   }
 
   return NextResponse.json(fullAnalysis);

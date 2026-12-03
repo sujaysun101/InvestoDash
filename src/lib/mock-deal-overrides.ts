@@ -1,4 +1,4 @@
-import { ActivityItem, Deal, PipelineStage } from "@/lib/types";
+import { ActivityItem, Deal, DealFile, PipelineStage } from "@/lib/types";
 
 type DealOverride = {
   status?: PipelineStage;
@@ -8,6 +8,7 @@ type DealOverride = {
   sector?: string;
   notes_html?: string;
   activity?: ActivityItem[];
+  deck_files?: DealFile[];
 };
 
 const overrides = new Map<string, DealOverride>();
@@ -36,6 +37,52 @@ export function setMockDealStatus(
   overrides.set(dealId, {
     ...existing,
     status,
+    activity,
+  });
+}
+
+export function recordMockDealDeckUpload(
+  dealId: string,
+  file: Pick<DealFile, "file_name" | "storage_path" | "mime_type" | "created_at">,
+) {
+  const existing = overrides.get(dealId) ?? {};
+  const activity: ActivityItem[] = existing.activity ?? [];
+  activity.unshift({
+    id: `deck-${Date.now()}`,
+    title: "Pitch deck uploaded",
+    note: `Stored ${file.file_name} for diligence.`,
+    timestamp: timestampLabel(),
+  });
+
+  const deck_files: DealFile[] = existing.deck_files ?? [];
+  deck_files.unshift({
+    id: `deck-file-${Date.now()}`,
+    ...file,
+  });
+
+  overrides.set(dealId, {
+    ...existing,
+    activity,
+    deck_files,
+  });
+}
+
+export function appendMockDealActivity(
+  dealId: string,
+  title: string,
+  note: string,
+) {
+  const existing = overrides.get(dealId) ?? {};
+  const activity: ActivityItem[] = existing.activity ?? [];
+  activity.unshift({
+    id: `activity-${Date.now()}`,
+    title,
+    note,
+    timestamp: timestampLabel(),
+  });
+
+  overrides.set(dealId, {
+    ...existing,
     activity,
   });
 }
@@ -78,6 +125,7 @@ export function applyMockOverrideToDeal(deal: Deal): Deal {
     sector: override.sector ?? deal.sector,
     notes_html: override.notes_html ?? deal.notes_html,
     activity: [...(override.activity ?? []), ...deal.activity],
+    deck_files: [...(override.deck_files ?? []), ...deal.deck_files],
   };
 }
 

@@ -2,6 +2,7 @@ import {
   ActivityItem,
   Deal,
   DealAnalysis,
+  DealFile,
   PipelineStage,
 } from "@/lib/types";
 
@@ -17,6 +18,15 @@ type DbDealRow = {
   notes_html: string;
   deal_analysis?: DbDealAnalysisRow | DbDealAnalysisRow[] | null;
   deal_activity?: DbActivityRow[] | null;
+  deal_files?: DbDealFileRow[] | null;
+};
+
+type DbDealFileRow = {
+  id: string;
+  file_name: string;
+  storage_path: string;
+  mime_type: string;
+  created_at: string;
 };
 
 type DbDealAnalysisRow = {
@@ -98,6 +108,25 @@ function mapAnalysis(row: DbDealAnalysisRow | null): DealAnalysis | null {
   };
 }
 
+function mapDeckFiles(rows: DbDealFileRow[] | null | undefined): DealFile[] {
+  if (!rows?.length) {
+    return [];
+  }
+
+  return [...rows]
+    .sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    )
+    .map((file) => ({
+      id: file.id,
+      file_name: file.file_name,
+      storage_path: file.storage_path,
+      mime_type: file.mime_type,
+      created_at: file.created_at,
+    }));
+}
+
 function mapActivity(rows: DbActivityRow[] | null | undefined): ActivityItem[] {
   if (!rows?.length) {
     return [];
@@ -137,5 +166,6 @@ export function mapDealRow(row: DbDealRow, usageRemaining: number): Deal {
     usage_remaining: usageRemaining,
     activity: mapActivity(row.deal_activity),
     analysis: mapAnalysis(normalizeAnalysis(row.deal_analysis)),
+    deck_files: mapDeckFiles(row.deal_files),
   };
 }

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { PIPELINE_STAGES } from "@/lib/constants";
 import { DEMO_COOKIE_NAME, hasDemoCookie } from "@/lib/demo-auth";
 import {
+  recordMockDealDeckUpload,
   setMockDealDetails,
   setMockDealStatus,
 } from "@/lib/mock-deal-overrides";
@@ -155,6 +156,80 @@ export async function updateDealDetails(
   });
 
   revalidatePath("/dashboard");
+  revalidatePath(`/deals/${dealId}`);
+  return { ok: true };
+}
+
+const deckUploadSchema = z.object({
+  storage_path: z.string().trim().min(1).max(500),
+  file_name: z.string().trim().min(1).max(255),
+  mime_type: z.string().trim().min(1).max(120),
+});
+
+export type RecordDealDeckUploadInput = z.infer<typeof deckUploadSchema>;
+
+export type RecordDealDeckUploadResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+export async function recordDealDeckUpload(
+  dealId: string,
+  input: RecordDealDeckUploadInput,
+): Promise<RecordDealDeckUploadResult> {
+  const parsed = deckUploadSchema.safeParse(input);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? "Invalid deck metadata.";
+    return { ok: false, error: message };
+  }
+
+  const createdAt = new Date().toISOString();
+  const cookieStore = cookies();
+  const isDemo = hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value);
+
+  if (isDemo) {
+    recordMockDealDeckUpload(dealId, {
+      ...parsed.data,
+      created_at: createdAt,
+    });
+    revalidatePath(`/deals/${dealId}`);
+    return { ok: true };
+  }
+
+  const supabase = createServerSupabaseClient();
+  if (!supabase) {
+    recordMockDealDeckUpload(dealId, {
+      ...parsed.data,
+      created_at: createdAt,
+    });
+    revalidatePath(`/deals/${dealId}`);
+    return { ok: true };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: "Sign in to save deck metadata." };
+  }
+
+  const { error: fileError } = await supabase.from("deal_files").insert({
+    deal_id: dealId,
+    storage_path: parsed.data.storage_path,
+    file_name: parsed.data.file_name,
+    mime_type: parsed.data.mime_type,
+  });
+
+  if (fileError) {
+    return { ok: false, error: "Could not save deck metadata." };
+  }
+
+  await supabase.from("deal_activity").insert({
+    deal_id: dealId,
+    title: "Pitch deck uploaded",
+    note: `Stored ${parsed.data.file_name} for diligence.`,
+  });
+
   revalidatePath(`/deals/${dealId}`);
   return { ok: true };
 }

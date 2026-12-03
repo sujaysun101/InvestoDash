@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -22,6 +23,7 @@ export function RunAnalysisCard({
   thesis: ThesisProfile | null;
   usageRemaining: number;
 }) {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState<DealAnalysis | null>(initialAnalysis);
   const [showPaywall, setShowPaywall] = useState(false);
@@ -71,6 +73,7 @@ export function RunAnalysisCard({
       const json = (await response.json()) as DealAnalysis;
       setAnalysis(json);
       toast.success("Analysis complete.");
+      router.refresh();
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Could not analyze deck.",
