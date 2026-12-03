@@ -5,9 +5,29 @@ import {
   applyMockOverrideToDeal,
   applyMockOverrides,
 } from "@/lib/mock-deal-overrides";
+import { mapDealRow } from "@/lib/deal-mapper";
 import { mockDeals, mockThesis, mockUsage } from "@/lib/mock-data";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Deal, ThesisProfile, UsageCounter } from "@/lib/types";
+
+const DEALS_WITH_RELATIONS_SELECT = `
+  *,
+  deal_analysis (*),
+  deal_activity (id, title, note, timestamp)
+`;
+
+function resolveUsage(
+  usageData: { used: number; limit_count: number } | null,
+): UsageCounter {
+  if (usageData && "limit_count" in usageData) {
+    return {
+      used: usageData.used,
+      limit: usageData.limit_count,
+      remaining: Math.max(0, usageData.limit_count - usageData.used),
+    };
+  }
+  return mockUsage;
+}
 
 export async function loadDashboardData(): Promise<{
   deals: Deal[];
@@ -42,31 +62,29 @@ export async function loadDashboardData(): Promise<{
 
   const [{ data: dealsData }, { data: thesisData }, { data: usageData }] =
     await Promise.all([
-      supabase.from("deals").select("*").eq("user_id", user.id),
+      supabase
+        .from("deals")
+        .select(DEALS_WITH_RELATIONS_SELECT)
+        .eq("user_id", user.id)
+        .order("date_added", { ascending: false }),
       supabase.from("thesis").select("*").eq("user_id", user.id).maybeSingle(),
       supabase
         .from("usage_counters")
-        .select("*")
+        .select("used, limit_count")
         .eq("user_id", user.id)
         .maybeSingle(),
     ]);
 
-  const dealsList = (dealsData as Deal[]) ?? mockDeals;
+  const usage = resolveUsage(usageData);
+  const dealsList =
+    dealsData != null
+      ? dealsData.map((row) => mapDealRow(row, usage.remaining))
+      : mockDeals;
 
   return {
     deals: applyMockOverrides(dealsList),
     thesis: (thesisData as ThesisProfile) ?? mockThesis,
-    usage:
-      usageData && "limit_count" in usageData
-        ? {
-            used: usageData.used as number,
-            limit: usageData.limit_count as number,
-            remaining: Math.max(
-              0,
-              (usageData.limit_count as number) - (usageData.used as number),
-            ),
-          }
-        : mockUsage,
+    usage,
   };
 }
 
@@ -92,13 +110,25 @@ export async function loadDealById(id: string) {
     return null;
   }
 
-  const { data } = await supabase
-    .from("deals")
-    .select("*")
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [{ data }, { data: usageData }] = await Promise.all([
+    supabase
+      .from("deals")
+      .select(DEALS_WITH_RELATIONS_SELECT)
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("usage_counters")
+      .select("used, limit_count")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
 
-  const deal = (data as Deal | null) ?? null;
-  return deal ? applyMockOverrideToDeal(deal) : null;
+  if (!data) {
+    return null;
+  }
+
+  const usage = resolveUsage(usageData);
+  const deal = mapDealRow(data, usage.remaining);
+  return applyMockOverrideToDeal(deal);
 }
