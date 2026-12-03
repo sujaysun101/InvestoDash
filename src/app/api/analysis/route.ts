@@ -29,6 +29,22 @@ export async function POST(request: Request) {
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const { data: usageRow } = await supabase
+      .from("usage_counters")
+      .select("used, limit_count")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (
+      usageRow &&
+      (usageRow.used as number) >= (usageRow.limit_count as number)
+    ) {
+      return NextResponse.json(
+        { error: "Free analysis limit reached." },
+        { status: 402 },
+      );
+    }
   }
 
   const body = requestSchema.parse(await request.json());
@@ -75,6 +91,13 @@ export async function POST(request: Request) {
     });
 
     await supabase.rpc("increment_analysis_usage");
+
+    const verdict = fullAnalysis.recommendation.verdict;
+    await supabase.from("deal_activity").insert({
+      deal_id: body.dealId,
+      title: "AI analysis complete",
+      note: `Recommendation: ${verdict}. Thesis fit ${fullAnalysis.thesis_fit_score}/100.`,
+    });
   }
 
   return NextResponse.json(fullAnalysis);
