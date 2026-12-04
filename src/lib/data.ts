@@ -7,6 +7,7 @@ import {
 } from "@/lib/mock-deal-overrides";
 import { mapDealRow } from "@/lib/deal-mapper";
 import { mockDeals, mockThesis, mockUsage } from "@/lib/mock-data";
+import { getMockUsage } from "@/lib/mock-usage";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Deal, ThesisProfile, UsageCounter } from "@/lib/types";
 
@@ -27,7 +28,11 @@ function resolveUsage(
       remaining: Math.max(0, usageData.limit_count - usageData.used),
     };
   }
-  return mockUsage;
+  return getMockUsage();
+}
+
+function withUsageRemaining(deals: Deal[], remaining: number): Deal[] {
+  return deals.map((deal) => ({ ...deal, usage_remaining: remaining }));
 }
 
 export async function loadDashboardData(): Promise<{
@@ -37,19 +42,21 @@ export async function loadDashboardData(): Promise<{
 }> {
   const cookieStore = cookies();
   if (hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value)) {
+    const usage = getMockUsage();
     return {
-      deals: applyMockOverrides(mockDeals),
+      deals: withUsageRemaining(applyMockOverrides(mockDeals), usage.remaining),
       thesis: mockThesis,
-      usage: mockUsage,
+      usage,
     };
   }
 
   const supabase = createServerSupabaseClient();
   if (!supabase) {
+    const usage = getMockUsage();
     return {
-      deals: applyMockOverrides(mockDeals),
+      deals: withUsageRemaining(applyMockOverrides(mockDeals), usage.remaining),
       thesis: mockThesis,
-      usage: mockUsage,
+      usage,
     };
   }
 
@@ -92,15 +99,21 @@ export async function loadDashboardData(): Promise<{
 export async function loadDealById(id: string) {
   const cookieStore = cookies();
   if (hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value)) {
+    const usage = getMockUsage();
     const deal = mockDeals.find((item) => item.id === id) ?? null;
-    return deal ? applyMockOverrideToDeal(deal) : null;
+    return deal
+      ? { ...applyMockOverrideToDeal(deal), usage_remaining: usage.remaining }
+      : null;
   }
 
   const supabase = createServerSupabaseClient();
 
   if (!supabase) {
+    const usage = getMockUsage();
     const deal = mockDeals.find((item) => item.id === id) ?? null;
-    return deal ? applyMockOverrideToDeal(deal) : null;
+    return deal
+      ? { ...applyMockOverrideToDeal(deal), usage_remaining: usage.remaining }
+      : null;
   }
 
   const {

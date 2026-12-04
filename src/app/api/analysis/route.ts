@@ -10,6 +10,10 @@ import { buildThesisFit } from "@/features/analysis/server/thesis-fit";
 import { buildWebResearchSummary } from "@/features/analysis/server/web-research";
 import { DEMO_COOKIE_NAME, hasDemoCookie } from "@/lib/demo-auth";
 import { setMockDealAnalysis } from "@/lib/mock-deal-overrides";
+import {
+  incrementMockUsage,
+  isMockUsageExhausted,
+} from "@/lib/mock-usage";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { ThesisProfile } from "@/lib/types";
 
@@ -25,6 +29,14 @@ export async function POST(request: Request) {
   const cookieStore = cookies();
   const isDemo = hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value);
   const supabase = createServerSupabaseClient();
+  const usesMockBilling = isDemo || !supabase;
+
+  if (usesMockBilling && isMockUsageExhausted()) {
+    return NextResponse.json(
+      { error: "Free analysis limit reached." },
+      { status: 402 },
+    );
+  }
 
   if (supabase && !isDemo) {
     const {
@@ -77,8 +89,7 @@ export async function POST(request: Request) {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      setMockDealAnalysis(body.dealId, fullAnalysis);
-      return NextResponse.json(fullAnalysis);
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     await supabase.from("deal_analysis").upsert({
@@ -113,6 +124,7 @@ export async function POST(request: Request) {
       note: `Recommendation: ${verdict}. Thesis fit ${fullAnalysis.thesis_fit_score}/100.`,
     });
   } else {
+    incrementMockUsage();
     setMockDealAnalysis(body.dealId, fullAnalysis);
   }
 
