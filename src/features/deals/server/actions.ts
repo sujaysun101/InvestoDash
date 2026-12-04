@@ -233,3 +233,70 @@ export async function recordDealDeckUpload(
   revalidatePath(`/deals/${dealId}`);
   return { ok: true };
 }
+
+export type DealDeckDownloadResult =
+  | { ok: true; url: string }
+  | { ok: false; error: string };
+
+export async function getDealDeckDownloadUrl(
+  dealId: string,
+  storagePath: string,
+): Promise<DealDeckDownloadResult> {
+  const cookieStore = cookies();
+  const isDemo = hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value);
+
+  if (isDemo) {
+    return {
+      ok: false,
+      error: "Signed deck downloads are not available in demo mode.",
+    };
+  }
+
+  const supabase = createServerSupabaseClient();
+  if (!supabase) {
+    return {
+      ok: false,
+      error: "Storage is not configured for this environment.",
+    };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, error: "Sign in to download stored decks." };
+  }
+
+  const { data: ownedDeal } = await supabase
+    .from("deals")
+    .select("id")
+    .eq("id", dealId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!ownedDeal) {
+    return { ok: false, error: "Deck file not found for this deal." };
+  }
+
+  const { data: fileRow, error: fileError } = await supabase
+    .from("deal_files")
+    .select("storage_path")
+    .eq("deal_id", dealId)
+    .eq("storage_path", storagePath)
+    .maybeSingle();
+
+  if (fileError || !fileRow) {
+    return { ok: false, error: "Deck file not found for this deal." };
+  }
+
+  const { data: signed, error: signedError } = await supabase.storage
+    .from("pitch-decks")
+    .createSignedUrl(fileRow.storage_path as string, 60 * 60);
+
+  if (signedError || !signed?.signedUrl) {
+    return { ok: false, error: "Could not create a download link." };
+  }
+
+  return { ok: true, url: signed.signedUrl };
+}

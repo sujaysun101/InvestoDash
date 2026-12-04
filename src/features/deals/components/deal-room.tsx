@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DeckUpload } from "@/features/analysis/components/deck-upload";
+import { DeckDownloadButton } from "@/features/deals/components/deck-download-button";
 import { RunAnalysisCard } from "@/features/analysis/components/run-analysis-button";
 import {
   updateDealDetails,
@@ -229,12 +230,15 @@ export function DealRoom({
                 onUploadRecorded={() => router.refresh()}
               />
               {deal.deck_files[0] ? (
-                <p className="text-sm text-muted-foreground">
-                  Latest on file:{" "}
-                  <span className="text-foreground">
-                    {deal.deck_files[0].file_name}
-                  </span>
-                </p>
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                  <p className="text-sm text-muted-foreground">
+                    Latest on file:{" "}
+                    <span className="text-foreground">
+                      {deal.deck_files[0].file_name}
+                    </span>
+                  </p>
+                  <DeckDownloadButton dealId={deal.id} file={deal.deck_files[0]} />
+                </div>
               ) : null}
               {parsedDeckText ? (
                 <div className="rounded-2xl border border-border/60 bg-secondary/30 p-4 text-sm text-muted-foreground">
@@ -262,6 +266,12 @@ export function DealRoom({
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
+              {deal.activity.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No activity yet. Upload a deck, run analysis, or update pipeline
+                  status to build the timeline.
+                </p>
+              ) : null}
               {deal.activity.map((item) => (
                 <div
                   key={item.id}

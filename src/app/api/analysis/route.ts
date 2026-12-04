@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -7,6 +8,8 @@ import {
 } from "@/features/analysis/server/anthropic";
 import { buildThesisFit } from "@/features/analysis/server/thesis-fit";
 import { buildWebResearchSummary } from "@/features/analysis/server/web-research";
+import { DEMO_COOKIE_NAME, hasDemoCookie } from "@/lib/demo-auth";
+import { setMockDealAnalysis } from "@/lib/mock-deal-overrides";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { ThesisProfile } from "@/lib/types";
 
@@ -19,9 +22,11 @@ const requestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const cookieStore = cookies();
+  const isDemo = hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value);
   const supabase = createServerSupabaseClient();
 
-  if (supabase) {
+  if (supabase && !isDemo) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -66,7 +71,16 @@ export async function POST(request: Request) {
     analyzed_at: new Date().toISOString(),
   };
 
-  if (supabase) {
+  if (supabase && !isDemo) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      setMockDealAnalysis(body.dealId, fullAnalysis);
+      return NextResponse.json(fullAnalysis);
+    }
+
     await supabase.from("deal_analysis").upsert({
       deal_id: body.dealId,
       executive_summary: fullAnalysis.executive_summary,
@@ -98,6 +112,8 @@ export async function POST(request: Request) {
       title: "AI analysis complete",
       note: `Recommendation: ${verdict}. Thesis fit ${fullAnalysis.thesis_fit_score}/100.`,
     });
+  } else {
+    setMockDealAnalysis(body.dealId, fullAnalysis);
   }
 
   return NextResponse.json(fullAnalysis);

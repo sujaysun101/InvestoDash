@@ -1,4 +1,10 @@
-import { ActivityItem, Deal, DealFile, PipelineStage } from "@/lib/types";
+import {
+  ActivityItem,
+  Deal,
+  DealAnalysis,
+  DealFile,
+  PipelineStage,
+} from "@/lib/types";
 
 type DealOverride = {
   status?: PipelineStage;
@@ -9,6 +15,7 @@ type DealOverride = {
   notes_html?: string;
   activity?: ActivityItem[];
   deck_files?: DealFile[];
+  analysis?: DealAnalysis;
 };
 
 const overrides = new Map<string, DealOverride>();
@@ -87,6 +94,23 @@ export function appendMockDealActivity(
   });
 }
 
+export function setMockDealAnalysis(dealId: string, analysis: DealAnalysis) {
+  const existing = overrides.get(dealId) ?? {};
+  const activity: ActivityItem[] = existing.activity ?? [];
+  activity.unshift({
+    id: `analysis-${Date.now()}`,
+    title: "AI analysis complete",
+    note: `Recommendation: ${analysis.recommendation.verdict}. Thesis fit ${analysis.thesis_fit_score}/100.`,
+    timestamp: timestampLabel(),
+  });
+
+  overrides.set(dealId, {
+    ...existing,
+    analysis,
+    activity,
+  });
+}
+
 export function setMockDealDetails(
   dealId: string,
   details: Pick<
@@ -126,6 +150,7 @@ export function applyMockOverrideToDeal(deal: Deal): Deal {
     notes_html: override.notes_html ?? deal.notes_html,
     activity: [...(override.activity ?? []), ...deal.activity],
     deck_files: [...(override.deck_files ?? []), ...deal.deck_files],
+    analysis: override.analysis ?? deal.analysis,
   };
 }
 
