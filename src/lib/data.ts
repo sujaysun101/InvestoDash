@@ -1,9 +1,15 @@
 import { cookies } from "next/headers";
 
 import { DEMO_COOKIE_NAME, hasDemoCookie } from "@/lib/demo-auth";
-import { mockDeals, mockThesis, mockUsage } from "@/lib/mock-data";
+import { applyMockAnalysisToDeal } from "@/lib/mock-deal-overrides";
+import { mockDeals, mockThesis } from "@/lib/mock-data";
+import { getMockUsage } from "@/lib/mock-usage";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Deal, ThesisProfile, UsageCounter } from "@/lib/types";
+
+function withMockAnalysis(deals: Deal[]) {
+  return deals.map((deal) => applyMockAnalysisToDeal(deal));
+}
 
 export async function loadDashboardData(): Promise<{
   deals: Deal[];
@@ -12,12 +18,22 @@ export async function loadDashboardData(): Promise<{
 }> {
   const cookieStore = cookies();
   if (hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value)) {
-    return { deals: mockDeals, thesis: mockThesis, usage: mockUsage };
+    const usage = getMockUsage();
+    return {
+      deals: withMockAnalysis(mockDeals),
+      thesis: mockThesis,
+      usage,
+    };
   }
 
   const supabase = createServerSupabaseClient();
   if (!supabase) {
-    return { deals: mockDeals, thesis: mockThesis, usage: mockUsage };
+    const usage = getMockUsage();
+    return {
+      deals: withMockAnalysis(mockDeals),
+      thesis: mockThesis,
+      usage,
+    };
   }
 
   const {
@@ -25,7 +41,7 @@ export async function loadDashboardData(): Promise<{
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { deals: [], thesis: null, usage: mockUsage };
+    return { deals: [], thesis: null, usage: getMockUsage() };
   }
 
   const [{ data: dealsData }, { data: thesisData }, { data: usageData }] =
@@ -52,20 +68,22 @@ export async function loadDashboardData(): Promise<{
               (usageData.limit_count as number) - (usageData.used as number),
             ),
           }
-        : mockUsage,
+        : getMockUsage(),
   };
 }
 
 export async function loadDealById(id: string) {
   const cookieStore = cookies();
   if (hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value)) {
-    return mockDeals.find((deal) => deal.id === id) ?? null;
+    const deal = mockDeals.find((item) => item.id === id) ?? null;
+    return deal ? applyMockAnalysisToDeal(deal) : null;
   }
 
   const supabase = createServerSupabaseClient();
 
   if (!supabase) {
-    return mockDeals.find((deal) => deal.id === id) ?? null;
+    const deal = mockDeals.find((item) => item.id === id) ?? null;
+    return deal ? applyMockAnalysisToDeal(deal) : null;
   }
 
   const {
