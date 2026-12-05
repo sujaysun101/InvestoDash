@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, Globe } from "lucide-react";
+import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DeckUpload } from "@/features/analysis/components/deck-upload";
 import { RunAnalysisCard } from "@/features/analysis/components/run-analysis-button";
 import { PIPELINE_STAGES } from "@/lib/constants";
-import { Deal, ThesisProfile } from "@/lib/types";
+import { Deal, PipelineStage, ThesisProfile } from "@/lib/types";
 
 export function DealRoom({
   deal,
@@ -27,16 +29,47 @@ export function DealRoom({
   deal: Deal;
   thesis: ThesisProfile | null;
 }) {
+  const router = useRouter();
   const [notes, setNotes] = useState(deal.notes_html);
   const [status, setStatus] = useState(deal.status);
+  const [savingStatus, setSavingStatus] = useState(false);
   const [parsedDeckText, setParsedDeckText] = useState("");
+
+  async function updateStatus(nextStatus: PipelineStage) {
+    if (nextStatus === status || savingStatus) {
+      return;
+    }
+
+    const previous = status;
+    setStatus(nextStatus);
+    setSavingStatus(true);
+
+    try {
+      const response = await fetch(`/api/deals/${deal.id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Status update failed");
+      }
+
+      router.refresh();
+    } catch {
+      setStatus(previous);
+      toast.error("Could not save pipeline status.");
+    } finally {
+      setSavingStatus(false);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-3">
           <Button asChild className="w-fit" variant="ghost">
-            <Link href="/">
+            <Link href="/dashboard">
               <ArrowLeft />
               Back to pipeline
             </Link>
@@ -93,7 +126,8 @@ export function DealRoom({
                   {PIPELINE_STAGES.map((stage) => (
                     <Button
                       key={stage}
-                      onClick={() => setStatus(stage)}
+                      disabled={savingStatus}
+                      onClick={() => void updateStatus(stage)}
                       type="button"
                       variant={status === stage ? "secondary" : "outline"}
                     >
