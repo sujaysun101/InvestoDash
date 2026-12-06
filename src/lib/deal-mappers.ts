@@ -2,6 +2,7 @@ import {
   ActivityItem,
   Deal,
   DealAnalysis,
+  DealFile,
   PipelineStage,
 } from "@/lib/types";
 
@@ -34,6 +35,14 @@ type DealActivityRow = {
   timestamp: string;
 };
 
+type DealFileRow = {
+  id: string;
+  file_name: string;
+  mime_type: string;
+  storage_path: string;
+  created_at: string;
+};
+
 type DealRow = {
   id: string;
   company_name: string;
@@ -46,6 +55,7 @@ type DealRow = {
   notes_html: string;
   deal_analysis?: DealAnalysisRow | DealAnalysisRow[] | null;
   deal_activity?: DealActivityRow[] | null;
+  deal_files?: DealFileRow[] | null;
 };
 
 function normalizeAnalysisRow(
@@ -105,6 +115,25 @@ function mapActivityRows(rows: DealActivityRow[] | null | undefined): ActivityIt
     }));
 }
 
+function mapFileRows(rows: DealFileRow[] | null | undefined): DealFile[] {
+  if (!rows?.length) {
+    return [];
+  }
+
+  return [...rows]
+    .sort(
+      (left, right) =>
+        new Date(right.created_at).getTime() - new Date(left.created_at).getTime(),
+    )
+    .map((row) => ({
+      id: row.id,
+      file_name: row.file_name,
+      mime_type: row.mime_type,
+      storage_path: row.storage_path,
+      created_at: new Date(row.created_at).toLocaleString(),
+    }));
+}
+
 export function mapDealRow(row: DealRow, usageRemaining: number): Deal {
   const analysisRow = normalizeAnalysisRow(row.deal_analysis);
 
@@ -121,8 +150,9 @@ export function mapDealRow(row: DealRow, usageRemaining: number): Deal {
     usage_remaining: usageRemaining,
     activity: mapActivityRows(row.deal_activity),
     analysis: analysisRow ? mapAnalysisRow(analysisRow) : null,
+    files: mapFileRows(row.deal_files),
   };
 }
 
 export const dealRelationsSelect =
-  "*, deal_analysis (*), deal_activity (id, title, note, timestamp)";
+  "*, deal_analysis (*), deal_activity (id, title, note, timestamp), deal_files (id, file_name, mime_type, storage_path, created_at)";

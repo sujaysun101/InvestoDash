@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Globe } from "lucide-react";
+import { ArrowLeft, Download, Globe } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DeckUpload } from "@/features/analysis/components/deck-upload";
 import { RunAnalysisCard } from "@/features/analysis/components/run-analysis-button";
 import { PIPELINE_STAGES } from "@/lib/constants";
-import { Deal, PipelineStage, ThesisProfile } from "@/lib/types";
+import { Deal, DealFile, PipelineStage, ThesisProfile } from "@/lib/types";
 
 export function DealRoom({
   deal,
@@ -30,9 +30,15 @@ export function DealRoom({
   thesis: ThesisProfile | null;
 }) {
   const router = useRouter();
+  const [companyName, setCompanyName] = useState(deal.company_name);
+  const [websiteUrl, setWebsiteUrl] = useState(deal.website_url);
+  const [companyStage, setCompanyStage] = useState(deal.stage);
+  const [sector, setSector] = useState(deal.sector);
   const [notes, setNotes] = useState(deal.notes_html);
   const [status, setStatus] = useState(deal.status);
+  const [files, setFiles] = useState<DealFile[]>(deal.files);
   const [savingStatus, setSavingStatus] = useState(false);
+  const [savingDeal, setSavingDeal] = useState(false);
   const [parsedDeckText, setParsedDeckText] = useState("");
 
   async function updateStatus(nextStatus: PipelineStage) {
@@ -64,6 +70,60 @@ export function DealRoom({
     }
   }
 
+  async function saveDealDetails() {
+    setSavingDeal(true);
+    try {
+      const response = await fetch(`/api/deals/${deal.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          company_name: companyName,
+          website_url: websiteUrl,
+          stage: companyStage,
+          sector,
+          notes_html: notes,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Save failed");
+      }
+
+      toast.success("Deal details saved.");
+      router.refresh();
+    } catch {
+      toast.error("Could not save deal details.");
+    } finally {
+      setSavingDeal(false);
+    }
+  }
+
+  async function downloadFile(file: DealFile) {
+    try {
+      const response = await fetch(
+        `/api/deals/${deal.id}/files/${file.id}/download`,
+      );
+      if (!response.ok) {
+        throw new Error("Download failed");
+      }
+
+      const payload = (await response.json()) as {
+        url: string | null;
+        message?: string;
+        file_name: string;
+      };
+
+      if (payload.url) {
+        window.open(payload.url, "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      toast.message(payload.message ?? "Download unavailable in demo mode.");
+    } catch {
+      toast.error("Could not fetch download link.");
+    }
+  }
+
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -77,18 +137,18 @@ export function DealRoom({
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-4xl font-semibold tracking-tight">
-                {deal.company_name}
+                {companyName}
               </h1>
               <Badge>{deal.sector}</Badge>
               <Badge variant="outline">{status}</Badge>
             </div>
             <p className="mt-2 text-sm text-muted-foreground">
-              {deal.stage} · Added {deal.date_added}
+              {companyStage} · Added {deal.date_added}
             </p>
           </div>
         </div>
         <Button asChild variant="outline">
-          <a href={deal.website_url} rel="noreferrer" target="_blank">
+          <a href={websiteUrl} rel="noreferrer" target="_blank">
             <Globe />
             Visit website
           </a>
@@ -108,16 +168,28 @@ export function DealRoom({
             <CardContent className="grid gap-6">
               <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Company name">
-                  <Input defaultValue={deal.company_name} />
+                  <Input
+                    value={companyName}
+                    onChange={(event) => setCompanyName(event.target.value)}
+                  />
                 </Field>
                 <Field label="Website URL">
-                  <Input defaultValue={deal.website_url} />
+                  <Input
+                    value={websiteUrl}
+                    onChange={(event) => setWebsiteUrl(event.target.value)}
+                  />
                 </Field>
                 <Field label="Stage">
-                  <Input defaultValue={deal.stage} />
+                  <Input
+                    value={companyStage}
+                    onChange={(event) => setCompanyStage(event.target.value)}
+                  />
                 </Field>
                 <Field label="Sector">
-                  <Input defaultValue={deal.sector} />
+                  <Input
+                    value={sector}
+                    onChange={(event) => setSector(event.target.value)}
+                  />
                 </Field>
               </div>
 
@@ -143,6 +215,14 @@ export function DealRoom({
                   onChange={(event) => setNotes(event.target.value)}
                 />
               </Field>
+
+              <Button
+                disabled={savingDeal}
+                onClick={() => void saveDealDetails()}
+                type="button"
+              >
+                {savingDeal ? "Saving..." : "Save deal details"}
+              </Button>
             </CardContent>
           </Card>
 
@@ -154,7 +234,37 @@ export function DealRoom({
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <DeckUpload dealId={deal.id} onDeckParsed={setParsedDeckText} />
+              <DeckUpload
+                dealId={deal.id}
+                onDeckParsed={setParsedDeckText}
+                onFileRegistered={(file) =>
+                  setFiles((current) => [file, ...current])
+                }
+              />
+              {files.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm font-medium">Stored decks</p>
+                  {files.map((file) => (
+                    <button
+                      key={file.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-border/60 bg-secondary/25 px-4 py-3 text-left transition-colors hover:border-primary/30"
+                      onClick={() => void downloadFile(file)}
+                      type="button"
+                    >
+                      <span className="truncate text-sm">{file.file_name}</span>
+                      <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                        {file.created_at}
+                        <Download className="size-4" />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No decks on file yet. Upload a PDF to persist metadata and run
+                  analysis.
+                </p>
+              )}
               {parsedDeckText ? (
                 <div className="rounded-2xl border border-border/60 bg-secondary/30 p-4 text-sm text-muted-foreground">
                   {parsedDeckText.slice(0, 320)}...

@@ -1,7 +1,19 @@
-import { DealAnalysis, PipelineStage } from "@/lib/types";
+import { DealFile, DealAnalysis, PipelineStage } from "@/lib/types";
 
 const analysisByDealId = new Map<string, DealAnalysis>();
 const statusByDealId = new Map<string, PipelineStage>();
+const filesByDealId = new Map<string, DealFile[]>();
+
+type DealFieldPatch = Partial<{
+  company_name: string;
+  founder_name: string;
+  website_url: string;
+  stage: string;
+  sector: string;
+  notes_html: string;
+}>;
+
+const fieldsByDealId = new Map<string, DealFieldPatch>();
 
 export function getMockDealAnalysis(dealId: string): DealAnalysis | null {
   return analysisByDealId.get(dealId) ?? null;
@@ -15,13 +27,48 @@ export function setMockDealStatus(dealId: string, status: PipelineStage) {
   statusByDealId.set(dealId, status);
 }
 
+export function setMockDealFields(dealId: string, patch: DealFieldPatch) {
+  const current = fieldsByDealId.get(dealId) ?? {};
+  fieldsByDealId.set(dealId, { ...current, ...patch });
+}
+
+export function addMockDealFile(dealId: string, file: DealFile) {
+  const current = filesByDealId.get(dealId) ?? [];
+  filesByDealId.set(dealId, [file, ...current]);
+}
+
+export function getMockDealFile(
+  dealId: string,
+  fileId: string,
+): DealFile | null {
+  return filesByDealId.get(dealId)?.find((file) => file.id === fileId) ?? null;
+}
+
 export function applyMockOverridesToDeal<
-  T extends { id: string; analysis: DealAnalysis | null; status: PipelineStage },
+  T extends {
+    id: string;
+    analysis: DealAnalysis | null;
+    status: PipelineStage;
+    company_name: string;
+    founder_name: string;
+    website_url: string;
+    stage: string;
+    sector: string;
+    notes_html: string;
+    files: DealFile[];
+  },
 >(deal: T): T {
   const analysisOverride = getMockDealAnalysis(deal.id);
   const statusOverride = statusByDealId.get(deal.id);
+  const fieldOverride = fieldsByDealId.get(deal.id);
+  const fileOverride = filesByDealId.get(deal.id);
 
-  if (!analysisOverride && !statusOverride) {
+  if (
+    !analysisOverride &&
+    !statusOverride &&
+    !fieldOverride &&
+    !fileOverride
+  ) {
     return deal;
   }
 
@@ -29,12 +76,25 @@ export function applyMockOverridesToDeal<
     ...deal,
     ...(analysisOverride ? { analysis: analysisOverride } : {}),
     ...(statusOverride ? { status: statusOverride } : {}),
+    ...(fieldOverride ?? {}),
+    ...(fileOverride ? { files: [...fileOverride, ...deal.files] } : {}),
   };
 }
 
 /** @deprecated Use applyMockOverridesToDeal */
 export function applyMockAnalysisToDeal<
-  T extends { id: string; analysis: DealAnalysis | null; status: PipelineStage },
+  T extends {
+    id: string;
+    analysis: DealAnalysis | null;
+    status: PipelineStage;
+    company_name: string;
+    founder_name: string;
+    website_url: string;
+    stage: string;
+    sector: string;
+    notes_html: string;
+    files: DealFile[];
+  },
 >(deal: T): T {
   return applyMockOverridesToDeal(deal);
 }
