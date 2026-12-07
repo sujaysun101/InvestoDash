@@ -4,9 +4,12 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { parseDeckPdf } from "@/features/analysis/lib/deck-parser";
+import { parseDeck } from "@/features/analysis/lib/deck-parser";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
-import { DealFile } from "@/lib/types";
+import { ActivityItem, DealFile } from "@/lib/types";
+
+const DECK_ACCEPT =
+  "application/pdf,.pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,.pptx";
 
 export function DeckUpload({
   dealId,
@@ -15,7 +18,10 @@ export function DeckUpload({
 }: {
   dealId: string;
   onDeckParsed: (text: string) => void;
-  onFileRegistered?: (file: DealFile) => void;
+  onFileRegistered?: (payload: {
+    file: DealFile;
+    activity: ActivityItem | null;
+  }) => void;
 }) {
   const [uploading, setUploading] = useState(false);
 
@@ -25,7 +31,7 @@ export function DeckUpload({
 
     setUploading(true);
     try {
-      const parsedText = await parseDeckPdf(file);
+      const parsedText = await parseDeck(file);
       onDeckParsed(parsedText);
 
       const storagePath = `${dealId}/${Date.now()}-${file.name}`;
@@ -36,13 +42,19 @@ export function DeckUpload({
         });
       }
 
+      const mimeType =
+        file.type ||
+        (file.name.toLowerCase().endsWith(".pptx")
+          ? "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+          : "application/pdf");
+
       const metadataResponse = await fetch(`/api/deals/${dealId}/files`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           storagePath,
           fileName: file.name,
-          mimeType: file.type || "application/pdf",
+          mimeType,
         }),
       });
 
@@ -50,10 +62,11 @@ export function DeckUpload({
         throw new Error("Could not save deck metadata");
       }
 
-      const { file: savedFile } = (await metadataResponse.json()) as {
+      const { file: savedFile, activity } = (await metadataResponse.json()) as {
         file: DealFile;
+        activity?: ActivityItem;
       };
-      onFileRegistered?.(savedFile);
+      onFileRegistered?.({ file: savedFile, activity: activity ?? null });
 
       toast.success("Deck uploaded and parsed.");
     } catch (error) {
@@ -70,9 +83,9 @@ export function DeckUpload({
     <div className="flex flex-wrap items-center gap-3">
       <Button asChild variant="outline">
         <label className="cursor-pointer">
-          {uploading ? "Parsing deck..." : "Upload PDF deck"}
+          {uploading ? "Parsing deck..." : "Upload PDF or PPTX"}
           <input
-            accept="application/pdf"
+            accept={DECK_ACCEPT}
             className="hidden"
             onChange={handleFileChange}
             type="file"
@@ -80,7 +93,8 @@ export function DeckUpload({
         </label>
       </Button>
       <p className="text-sm text-muted-foreground">
-        PDF extraction runs client-side with pdf.js before analysis.
+        Deck text is extracted client-side (pdf.js for PDF, slide XML for PPTX)
+        before analysis.
       </p>
     </div>
   );

@@ -20,7 +20,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { DeckUpload } from "@/features/analysis/components/deck-upload";
 import { RunAnalysisCard } from "@/features/analysis/components/run-analysis-button";
 import { PIPELINE_STAGES } from "@/lib/constants";
-import { Deal, DealFile, PipelineStage, ThesisProfile } from "@/lib/types";
+import {
+  ActivityItem,
+  Deal,
+  DealFile,
+  PipelineStage,
+  ThesisProfile,
+} from "@/lib/types";
 
 export function DealRoom({
   deal,
@@ -37,6 +43,7 @@ export function DealRoom({
   const [notes, setNotes] = useState(deal.notes_html);
   const [status, setStatus] = useState(deal.status);
   const [files, setFiles] = useState<DealFile[]>(deal.files);
+  const [activity, setActivity] = useState<ActivityItem[]>(deal.activity);
   const [savingStatus, setSavingStatus] = useState(false);
   const [savingDeal, setSavingDeal] = useState(false);
   const [parsedDeckText, setParsedDeckText] = useState("");
@@ -237,9 +244,13 @@ export function DealRoom({
               <DeckUpload
                 dealId={deal.id}
                 onDeckParsed={setParsedDeckText}
-                onFileRegistered={(file) =>
-                  setFiles((current) => [file, ...current])
-                }
+                onFileRegistered={({ file, activity: uploadActivity }) => {
+                  setFiles((current) => [file, ...current]);
+                  if (uploadActivity) {
+                    setActivity((current) => [uploadActivity, ...current]);
+                  }
+                  router.refresh();
+                }}
               />
               {files.length > 0 ? (
                 <div className="flex flex-col gap-2">
@@ -261,8 +272,8 @@ export function DealRoom({
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  No decks on file yet. Upload a PDF to persist metadata and run
-                  analysis.
+                  No decks on file yet. Upload a PDF or PPTX to persist metadata
+                  and run analysis.
                 </p>
               )}
               {parsedDeckText ? (
@@ -291,7 +302,12 @@ export function DealRoom({
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              {deal.activity.map((item) => (
+              {activity.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Activity from uploads and pipeline moves will show up here.
+                </p>
+              ) : null}
+              {activity.map((item) => (
                 <div
                   key={item.id}
                   className="rounded-2xl border border-border/60 bg-secondary/30 p-4"

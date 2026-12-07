@@ -6,9 +6,12 @@ import {
   DEMO_COOKIE_NAME,
   hasDemoCookie,
 } from "@/lib/demo-auth";
-import { addMockDealFile } from "@/lib/mock-deal-overrides";
+import {
+  addMockDealActivity,
+  addMockDealFile,
+} from "@/lib/mock-deal-overrides";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { DealFile } from "@/lib/types";
+import { ActivityItem, DealFile } from "@/lib/types";
 
 const fileSchema = z.object({
   storagePath: z.string().min(1),
@@ -36,7 +39,14 @@ export async function POST(
       created_at: new Date().toLocaleString(),
     };
     addMockDealFile(params.id, file);
-    return NextResponse.json({ file });
+    const activity: ActivityItem = {
+      id: `mock-activity-${Date.now()}`,
+      title: "Pitch deck uploaded",
+      note: `${body.fileName} stored in deal files.`,
+      timestamp: new Date().toLocaleString(),
+    };
+    addMockDealActivity(params.id, activity);
+    return NextResponse.json({ file, activity });
   }
 
   const {
@@ -84,11 +94,26 @@ export async function POST(
     created_at: new Date(data.created_at).toLocaleString(),
   };
 
-  await supabase.from("deal_activity").insert({
-    deal_id: params.id,
-    title: "Pitch deck uploaded",
-    note: `${body.fileName} stored in deal files.`,
-  });
+  const { data: activityRow, error: activityError } = await supabase
+    .from("deal_activity")
+    .insert({
+      deal_id: params.id,
+      title: "Pitch deck uploaded",
+      note: `${body.fileName} stored in deal files.`,
+    })
+    .select("id, title, note, timestamp")
+    .single();
 
-  return NextResponse.json({ file });
+  if (activityError || !activityRow) {
+    return NextResponse.json({ file });
+  }
+
+  const activity: ActivityItem = {
+    id: activityRow.id,
+    title: activityRow.title,
+    note: activityRow.note,
+    timestamp: new Date(activityRow.timestamp).toLocaleString(),
+  };
+
+  return NextResponse.json({ file, activity });
 }

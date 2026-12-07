@@ -1,8 +1,14 @@
-import { DealFile, DealAnalysis, PipelineStage } from "@/lib/types";
+import {
+  ActivityItem,
+  DealAnalysis,
+  DealFile,
+  PipelineStage,
+} from "@/lib/types";
 
 const analysisByDealId = new Map<string, DealAnalysis>();
 const statusByDealId = new Map<string, PipelineStage>();
 const filesByDealId = new Map<string, DealFile[]>();
+const activityByDealId = new Map<string, ActivityItem[]>();
 
 type DealFieldPatch = Partial<{
   company_name: string;
@@ -37,6 +43,11 @@ export function addMockDealFile(dealId: string, file: DealFile) {
   filesByDealId.set(dealId, [file, ...current]);
 }
 
+export function addMockDealActivity(dealId: string, item: ActivityItem) {
+  const current = activityByDealId.get(dealId) ?? [];
+  activityByDealId.set(dealId, [item, ...current]);
+}
+
 export function getMockDealFile(
   dealId: string,
   fileId: string,
@@ -56,18 +67,21 @@ export function applyMockOverridesToDeal<
     sector: string;
     notes_html: string;
     files: DealFile[];
+    activity: ActivityItem[];
   },
 >(deal: T): T {
   const analysisOverride = getMockDealAnalysis(deal.id);
   const statusOverride = statusByDealId.get(deal.id);
   const fieldOverride = fieldsByDealId.get(deal.id);
   const fileOverride = filesByDealId.get(deal.id);
+  const activityOverride = activityByDealId.get(deal.id);
 
   if (
     !analysisOverride &&
     !statusOverride &&
     !fieldOverride &&
-    !fileOverride
+    !fileOverride &&
+    !activityOverride
   ) {
     return deal;
   }
@@ -78,6 +92,9 @@ export function applyMockOverridesToDeal<
     ...(statusOverride ? { status: statusOverride } : {}),
     ...(fieldOverride ?? {}),
     ...(fileOverride ? { files: [...fileOverride, ...deal.files] } : {}),
+    ...(activityOverride
+      ? { activity: [...activityOverride, ...deal.activity] }
+      : {}),
   };
 }
 
@@ -94,6 +111,7 @@ export function applyMockAnalysisToDeal<
     sector: string;
     notes_html: string;
     files: DealFile[];
+    activity: ActivityItem[];
   },
 >(deal: T): T {
   return applyMockOverridesToDeal(deal);
