@@ -93,8 +93,8 @@ export function DeckUpload({
         </label>
       </Button>
       <p className="text-sm text-muted-foreground">
-        Deck text is extracted client-side (pdf.js for PDF, slide XML for PPTX)
-        before analysis.
+        PDF and PPTX only (legacy .ppt not supported). Text is extracted
+        client-side before analysis.
       </p>
     </div>
   );

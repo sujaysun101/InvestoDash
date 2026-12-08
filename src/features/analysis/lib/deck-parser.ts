@@ -1,5 +1,13 @@
 "use client";
 
+function isLegacyPptDeck(file: File) {
+  const lowerName = file.name.toLowerCase();
+  return (
+    lowerName.endsWith(".ppt") ||
+    file.type === "application/vnd.ms-powerpoint"
+  );
+}
+
 function isPptxDeck(file: File) {
   const lowerName = file.name.toLowerCase();
   return (
@@ -76,6 +84,12 @@ export async function parseDeckPptx(file: File) {
 }
 
 export async function parseDeck(file: File) {
+  if (isLegacyPptDeck(file)) {
+    throw new Error(
+      "Legacy .ppt files are not supported. Save the deck as PDF or PPTX and try again.",
+    );
+  }
+
   if (isPptxDeck(file)) {
     return parseDeckPptx(file);
   }

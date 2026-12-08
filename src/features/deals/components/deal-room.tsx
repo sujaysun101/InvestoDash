@@ -75,8 +75,6 @@ export function DealRoom({
       if (payload.activity) {
         setActivity((current) => [payload.activity!, ...current]);
       }
-
-      router.refresh();
     } catch {
       setStatus(previous);
       toast.error("Could not save pipeline status.");
@@ -257,7 +255,6 @@ export function DealRoom({
                   if (uploadActivity) {
                     setActivity((current) => [uploadActivity, ...current]);
                   }
-                  router.refresh();
                 }}
               />
               {files.length > 0 ? (

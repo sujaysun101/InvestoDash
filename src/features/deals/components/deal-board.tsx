@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +21,7 @@ export function DealBoard({ deals }: { deals: Deal[] }) {
   const [activeDropStage, setActiveDropStage] = useState<PipelineStage | null>(
     null,
   );
-  const router = useRouter();
+  const [movingDealId, setMovingDealId] = useState<string | null>(null);
 
   useEffect(() => {
     setLocalDeals(deals);
@@ -38,6 +37,7 @@ export function DealBoard({ deals }: { deals: Deal[] }) {
     setLocalDeals((current) =>
       current.map((item) => (item.id === dealId ? { ...item, status } : item)),
     );
+    setMovingDealId(dealId);
 
     try {
       const response = await fetch(`/api/deals/${dealId}/status`, {
@@ -49,11 +49,11 @@ export function DealBoard({ deals }: { deals: Deal[] }) {
       if (!response.ok) {
         throw new Error("Status update failed");
       }
-
-      router.refresh();
     } catch {
       setLocalDeals(previous);
       toast.error("Could not update pipeline status. Try again.");
+    } finally {
+      setMovingDealId((current) => (current === dealId ? null : current));
     }
   }
 
@@ -104,6 +104,7 @@ export function DealBoard({ deals }: { deals: Deal[] }) {
                     key={deal.id}
                     deal={deal}
                     dragging={draggingId === deal.id}
+                    moving={movingDealId === deal.id}
                     onDragEnd={() => setDraggingId(null)}
                     onDragStart={() => setDraggingId(deal.id)}
                   />
@@ -120,11 +121,13 @@ export function DealBoard({ deals }: { deals: Deal[] }) {
 function DealCard({
   deal,
   dragging,
+  moving,
   onDragEnd,
   onDragStart,
 }: {
   deal: Deal;
   dragging: boolean;
+  moving: boolean;
   onDragEnd: () => void;
   onDragStart: () => void;
 }) {
@@ -135,7 +138,9 @@ function DealCard({
     <div
       draggable
       className={`rounded-2xl border border-border/60 bg-secondary/25 p-4 transition-transform ${
-        dragging ? "opacity-60" : "hover:-translate-y-0.5 hover:border-primary/30"
+        dragging || moving
+          ? "opacity-60"
+          : "hover:-translate-y-0.5 hover:border-primary/30"
       }`}
       onDragEnd={onDragEnd}
       onDragStart={(event) => {
