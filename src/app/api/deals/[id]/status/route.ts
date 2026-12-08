@@ -9,7 +9,7 @@ import {
 } from "@/lib/demo-auth";
 import { setMockDealStatus } from "@/lib/mock-deal-overrides";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { PipelineStage } from "@/lib/types";
+import { ActivityItem, PipelineStage } from "@/lib/types";
 
 const statusSchema = z.object({
   status: z.enum(PIPELINE_STAGES as [PipelineStage, ...PipelineStage[]]),
@@ -27,8 +27,11 @@ export async function PATCH(
   const supabase = createServerSupabaseClient();
 
   if (isDemoSession || !supabase) {
-    setMockDealStatus(params.id, body.status);
-    return NextResponse.json({ status: body.status });
+    const activity = setMockDealStatus(params.id, body.status);
+    return NextResponse.json({
+      status: body.status,
+      ...(activity ? { activity } : {}),
+    });
   }
 
   const {
@@ -62,13 +65,31 @@ export async function PATCH(
     return NextResponse.json({ error: updateError.message }, { status: 500 });
   }
 
+  let activity: ActivityItem | undefined;
+
   if (previousStatus !== body.status) {
-    await supabase.from("deal_activity").insert({
-      deal_id: params.id,
-      title: "Pipeline status updated",
-      note: `Moved from ${previousStatus} to ${body.status}.`,
-    });
+    const { data: activityRow, error: activityError } = await supabase
+      .from("deal_activity")
+      .insert({
+        deal_id: params.id,
+        title: "Pipeline status updated",
+        note: `Moved from ${previousStatus} to ${body.status}.`,
+      })
+      .select("id, title, note, timestamp")
+      .single();
+
+    if (!activityError && activityRow) {
+      activity = {
+        id: activityRow.id,
+        title: activityRow.title,
+        note: activityRow.note,
+        timestamp: new Date(activityRow.timestamp).toLocaleString(),
+      };
+    }
   }
 
-  return NextResponse.json({ status: body.status });
+  return NextResponse.json({
+    status: body.status,
+    ...(activity ? { activity } : {}),
+  });
 }

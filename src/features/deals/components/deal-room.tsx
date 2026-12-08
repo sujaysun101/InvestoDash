@@ -68,6 +68,14 @@ export function DealRoom({
         throw new Error("Status update failed");
       }
 
+      const payload = (await response.json()) as {
+        activity?: ActivityItem;
+      };
+
+      if (payload.activity) {
+        setActivity((current) => [payload.activity!, ...current]);
+      }
+
       router.refresh();
     } catch {
       setStatus(previous);

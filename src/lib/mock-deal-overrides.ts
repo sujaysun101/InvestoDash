@@ -1,3 +1,4 @@
+import { mockDeals } from "@/lib/mock-data";
 import {
   ActivityItem,
   DealAnalysis,
@@ -29,8 +30,34 @@ export function setMockDealAnalysis(dealId: string, analysis: DealAnalysis) {
   analysisByDealId.set(dealId, analysis);
 }
 
-export function setMockDealStatus(dealId: string, status: PipelineStage) {
+function getEffectiveMockDealStatus(dealId: string): PipelineStage | null {
+  const override = statusByDealId.get(dealId);
+  if (override) {
+    return override;
+  }
+
+  return mockDeals.find((deal) => deal.id === dealId)?.status ?? null;
+}
+
+export function setMockDealStatus(
+  dealId: string,
+  status: PipelineStage,
+): ActivityItem | null {
+  const previousStatus = getEffectiveMockDealStatus(dealId);
   statusByDealId.set(dealId, status);
+
+  if (!previousStatus || previousStatus === status) {
+    return null;
+  }
+
+  const activity: ActivityItem = {
+    id: `mock-activity-${Date.now()}`,
+    title: "Pipeline status updated",
+    note: `Moved from ${previousStatus} to ${status}.`,
+    timestamp: new Date().toLocaleString(),
+  };
+  addMockDealActivity(dealId, activity);
+  return activity;
 }
 
 export function setMockDealFields(dealId: string, patch: DealFieldPatch) {
