@@ -62,6 +62,25 @@ export function CompareDealsView({ deals }: { deals: Deal[] }) {
     { label: "Sector", getter: (deal) => deal.sector },
   ];
 
+  if (deals.length === 0) {
+    return (
+      <div className="flex flex-col gap-4">
+        <p className="text-sm uppercase tracking-[0.3em] text-muted-foreground">
+          Compare view
+        </p>
+        <h1 className="text-4xl font-semibold tracking-tight">
+          Select 2 to 4 deals for side-by-side scoring.
+        </h1>
+        <Card>
+          <CardContent className="pt-6 text-sm text-muted-foreground">
+            No deals in your pipeline yet. Add deals from the dashboard, run
+            analysis, then return here to compare scores.
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-3">
@@ -95,6 +114,11 @@ export function CompareDealsView({ deals }: { deals: Deal[] }) {
 
       <Card>
         <CardContent className="pt-6">
+          {selectedDeals.length < 2 ? (
+            <p className="mb-4 text-sm text-muted-foreground">
+              Pick at least two deals above to populate the comparison table.
+            </p>
+          ) : null}
           <Table>
             <TableHeader>
               <TableRow>
