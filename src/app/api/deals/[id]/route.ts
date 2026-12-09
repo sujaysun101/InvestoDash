@@ -8,6 +8,7 @@ import {
 } from "@/lib/demo-auth";
 import { setMockDealFields } from "@/lib/mock-deal-overrides";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { ActivityItem } from "@/lib/types";
 
 const patchSchema = z
   .object({
@@ -34,8 +35,8 @@ export async function PATCH(
   const supabase = createServerSupabaseClient();
 
   if (isDemoSession || !supabase) {
-    setMockDealFields(params.id, body);
-    return NextResponse.json({ ok: true });
+    const activity = setMockDealFields(params.id, body);
+    return NextResponse.json({ ok: true, activity });
   }
 
   const {
@@ -67,5 +68,29 @@ export async function PATCH(
     return NextResponse.json({ error: updateError.message }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true });
+  let activity: ActivityItem | undefined;
+
+  const { data: activityRow, error: activityError } = await supabase
+    .from("deal_activity")
+    .insert({
+      deal_id: params.id,
+      title: "Deal details updated",
+      note: "Company profile and notes were saved.",
+    })
+    .select("id, title, note, timestamp")
+    .single();
+
+  if (!activityError && activityRow) {
+    activity = {
+      id: activityRow.id,
+      title: activityRow.title,
+      note: activityRow.note,
+      timestamp: new Date(activityRow.timestamp).toLocaleString(),
+    };
+  }
+
+  return NextResponse.json({
+    ok: true,
+    ...(activity ? { activity } : {}),
+  });
 }

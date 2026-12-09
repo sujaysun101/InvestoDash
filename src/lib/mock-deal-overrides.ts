@@ -60,9 +60,21 @@ export function setMockDealStatus(
   return activity;
 }
 
-export function setMockDealFields(dealId: string, patch: DealFieldPatch) {
+export function setMockDealFields(
+  dealId: string,
+  patch: DealFieldPatch,
+): ActivityItem {
   const current = fieldsByDealId.get(dealId) ?? {};
   fieldsByDealId.set(dealId, { ...current, ...patch });
+
+  const activity: ActivityItem = {
+    id: `mock-activity-${Date.now()}`,
+    title: "Deal details updated",
+    note: "Company profile and notes were saved.",
+    timestamp: new Date().toLocaleString(),
+  };
+  addMockDealActivity(dealId, activity);
+  return activity;
 }
 
 export function addMockDealFile(dealId: string, file: DealFile) {

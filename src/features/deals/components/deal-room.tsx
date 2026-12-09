@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowLeft, Download, Globe } from "lucide-react";
 import { toast } from "sonner";
 
@@ -35,7 +34,6 @@ export function DealRoom({
   deal: Deal;
   thesis: ThesisProfile | null;
 }) {
-  const router = useRouter();
   const [companyName, setCompanyName] = useState(deal.company_name);
   const [websiteUrl, setWebsiteUrl] = useState(deal.website_url);
   const [companyStage, setCompanyStage] = useState(deal.stage);
@@ -47,6 +45,7 @@ export function DealRoom({
   const [savingStatus, setSavingStatus] = useState(false);
   const [savingDeal, setSavingDeal] = useState(false);
   const [parsedDeckText, setParsedDeckText] = useState("");
+  const [usageRemaining, setUsageRemaining] = useState(deal.usage_remaining);
 
   async function updateStatus(nextStatus: PipelineStage) {
     if (nextStatus === status || savingStatus) {
@@ -102,8 +101,15 @@ export function DealRoom({
         throw new Error("Save failed");
       }
 
+      const payload = (await response.json()) as {
+        activity?: ActivityItem;
+      };
+
+      if (payload.activity) {
+        setActivity((current) => [payload.activity!, ...current]);
+      }
+
       toast.success("Deal details saved.");
-      router.refresh();
     } catch {
       toast.error("Could not save deal details.");
     } finally {
@@ -152,7 +158,7 @@ export function DealRoom({
               <h1 className="text-4xl font-semibold tracking-tight">
                 {companyName}
               </h1>
-              <Badge>{deal.sector}</Badge>
+              <Badge>{sector}</Badge>
               <Badge variant="outline">{status}</Badge>
             </div>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -160,11 +166,22 @@ export function DealRoom({
             </p>
           </div>
         </div>
-        <Button asChild variant="outline">
-          <a href={websiteUrl} rel="noreferrer" target="_blank">
-            <Globe />
-            Visit website
-          </a>
+        <Button
+          asChild={Boolean(websiteUrl.trim())}
+          disabled={!websiteUrl.trim()}
+          variant="outline"
+        >
+          {websiteUrl.trim() ? (
+            <a href={websiteUrl} rel="noreferrer" target="_blank">
+              <Globe />
+              Visit website
+            </a>
+          ) : (
+            <>
+              <Globe />
+              Visit website
+            </>
+          )}
         </Button>
       </div>
 
@@ -290,11 +307,16 @@ export function DealRoom({
           </Card>
 
           <RunAnalysisCard
+            companyName={companyName}
             deal={deal}
+            founderName={deal.founder_name}
             initialAnalysis={deal.analysis}
+            onUsageConsumed={() =>
+              setUsageRemaining((current) => Math.max(0, current - 1))
+            }
             parsedDeckText={parsedDeckText}
             thesis={thesis}
-            usageRemaining={deal.usage_remaining}
+            usageRemaining={usageRemaining}
           />
         </div>
 
