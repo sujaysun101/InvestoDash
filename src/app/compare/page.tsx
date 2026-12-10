@@ -9,7 +9,17 @@ export default async function ComparePage() {
 
   return (
     <AppShell thesis={thesis} usage={usage} userEmail={user.email ?? null}>
-      <CompareDealsView deals={deals} />
+      <div className="flex flex-col gap-8">
+        <section className="flex flex-col gap-3">
+          <p className="text-sm uppercase tracking-[0.3em] text-muted-foreground">
+            Comparison
+          </p>
+          <h1 className="text-4xl font-semibold tracking-tight">
+            Compare up to four deals side by side.
+          </h1>
+        </section>
+        <CompareDealsView deals={deals} />
+      </div>
     </AppShell>
   );
 }
