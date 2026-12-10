@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useUsage } from "@/components/usage-context";
 import { DeckUpload } from "@/features/analysis/components/deck-upload";
 import { RunAnalysisCard } from "@/features/analysis/components/run-analysis-button";
 import { PIPELINE_STAGES } from "@/lib/constants";
@@ -46,7 +45,6 @@ export function DealRoom({
   const [savingStatus, setSavingStatus] = useState(false);
   const [savingDeal, setSavingDeal] = useState(false);
   const [parsedDeckText, setParsedDeckText] = useState("");
-  const { usage, consumeOne } = useUsage();
 
   async function updateStatus(nextStatus: PipelineStage) {
     if (nextStatus === status || savingStatus) {
@@ -312,10 +310,8 @@ export function DealRoom({
             deal={deal}
             founderName={deal.founder_name}
             initialAnalysis={deal.analysis}
-            onUsageConsumed={consumeOne}
             parsedDeckText={parsedDeckText}
             thesis={thesis}
-            usageRemaining={usage.remaining}
           />
         </div>
 

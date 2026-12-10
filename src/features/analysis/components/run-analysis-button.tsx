@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { useUsage } from "@/components/usage-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { AnalysisPanel } from "@/features/analysis/components/analysis-panel";
@@ -16,8 +17,6 @@ export function RunAnalysisCard({
   initialAnalysis,
   parsedDeckText,
   thesis,
-  usageRemaining,
-  onUsageConsumed,
 }: {
   deal: Deal;
   companyName: string;
@@ -25,9 +24,8 @@ export function RunAnalysisCard({
   initialAnalysis: DealAnalysis | null;
   parsedDeckText: string;
   thesis: ThesisProfile | null;
-  usageRemaining: number;
-  onUsageConsumed?: () => void;
 }) {
+  const { usage, consumeOne } = useUsage();
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState<DealAnalysis | null>(initialAnalysis);
   const [showPaywall, setShowPaywall] = useState(false);
@@ -44,7 +42,7 @@ export function RunAnalysisCard({
       return;
     }
 
-    if (usageRemaining <= 0) {
+    if (usage.remaining <= 0) {
       setShowPaywall(true);
       return;
     }
@@ -76,7 +74,7 @@ export function RunAnalysisCard({
 
       const json = (await response.json()) as DealAnalysis;
       setAnalysis(json);
-      onUsageConsumed?.();
+      consumeOne();
       toast.success("Analysis complete.");
     } catch (error) {
       toast.error(
