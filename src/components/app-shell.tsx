@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { UsageProvider } from "@/components/usage-context";
+import { UsageQuotaCard } from "@/components/usage-quota-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,6 +17,24 @@ export function AppShell({
   children: React.ReactNode;
   thesis: ThesisProfile | null;
   usage: UsageCounter;
+  userEmail: string | null;
+}>) {
+  return (
+    <UsageProvider initialUsage={usage}>
+      <AppShellLayout thesis={thesis} userEmail={userEmail}>
+        {children}
+      </AppShellLayout>
+    </UsageProvider>
+  );
+}
+
+function AppShellLayout({
+  children,
+  thesis,
+  userEmail,
+}: Readonly<{
+  children: React.ReactNode;
+  thesis: ThesisProfile | null;
   userEmail: string | null;
 }>) {
   return (
@@ -59,21 +79,7 @@ export function AppShell({
               </div>
             ) : null}
 
-            <Card className="border-primary/20 bg-primary/5">
-              <CardContent className="flex flex-col gap-3 pt-6">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Free analyses</span>
-                  <Badge variant={usage.remaining > 0 ? "secondary" : "destructive"}>
-                    {usage.used}/{usage.limit}
-                  </Badge>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {usage.remaining > 0
-                    ? `${usage.remaining} analyses left before the paywall.`
-                    : "Free tier exhausted. Prompt the subscription modal on next run."}
-                </p>
-              </CardContent>
-            </Card>
+            <UsageQuotaCard />
 
             <Card>
               <CardContent className="flex flex-col gap-3 pt-6">
