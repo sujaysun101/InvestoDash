@@ -12,7 +12,7 @@ function withMockOverrides(deals: Deal[]) {
   return deals.map((deal) => applyMockOverridesToDeal(deal));
 }
 
-function usageFromRow(
+export function usageFromRow(
   usageData: { used: number; limit_count: number } | null | undefined,
 ) {
   if (!usageData) {
@@ -130,4 +130,32 @@ export async function loadDealById(id: string) {
 
   const usage = usageFromRow(usageData);
   return mapDealRow(data, usage.remaining);
+}
+
+export async function loadUsageCounter(): Promise<UsageCounter> {
+  const cookieStore = cookies();
+  if (hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value)) {
+    return getMockUsage();
+  }
+
+  const supabase = createServerSupabaseClient();
+  if (!supabase) {
+    return getMockUsage();
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return getMockUsage();
+  }
+
+  const { data: usageData } = await supabase
+    .from("usage_counters")
+    .select("used, limit_count")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  return usageFromRow(usageData);
 }

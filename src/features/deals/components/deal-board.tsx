@@ -49,6 +49,8 @@ export function DealBoard({ deals }: { deals: Deal[] }) {
       if (!response.ok) {
         throw new Error("Status update failed");
       }
+
+      toast.success(`Moved to ${status}.`);
     } catch {
       setLocalDeals(previous);
       toast.error("Could not update pipeline status. Try again.");

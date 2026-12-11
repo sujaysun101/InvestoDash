@@ -12,13 +12,14 @@ import {
   DEMO_COOKIE_NAME,
   hasDemoCookie,
 } from "@/lib/demo-auth";
+import { usageFromRow } from "@/lib/data";
 import { setMockDealAnalysis } from "@/lib/mock-deal-overrides";
 import {
   incrementMockUsage,
   isMockUsageExhausted,
 } from "@/lib/mock-usage";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { DealAnalysis, ThesisProfile } from "@/lib/types";
+import { DealAnalysis, ThesisProfile, UsageCounter } from "@/lib/types";
 
 const requestSchema = z.object({
   dealId: z.string(),
@@ -87,10 +88,12 @@ export async function POST(request: Request) {
     analyzed_at: new Date().toISOString(),
   };
 
+  let usage: UsageCounter;
+
   if (isDemoSession || !supabase) {
     setMockDealAnalysis(body.dealId, fullAnalysis);
-    incrementMockUsage();
-  } else if (supabase) {
+    usage = incrementMockUsage();
+  } else {
     await supabase.from("deal_analysis").upsert({
       deal_id: body.dealId,
       executive_summary: fullAnalysis.executive_summary,
@@ -115,7 +118,21 @@ export async function POST(request: Request) {
     });
 
     await supabase.rpc("increment_analysis_usage");
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const { data: usageData } = user
+      ? await supabase
+          .from("usage_counters")
+          .select("used, limit_count")
+          .eq("user_id", user.id)
+          .maybeSingle()
+      : { data: null };
+
+    usage = usageFromRow(usageData);
   }
 
-  return NextResponse.json(fullAnalysis);
+  return NextResponse.json({ analysis: fullAnalysis, usage });
 }

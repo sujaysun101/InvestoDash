@@ -25,7 +25,7 @@ export function RunAnalysisCard({
   parsedDeckText: string;
   thesis: ThesisProfile | null;
 }) {
-  const { usage, consumeOne } = useUsage();
+  const { usage, setUsage } = useUsage();
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState<DealAnalysis | null>(initialAnalysis);
   const [showPaywall, setShowPaywall] = useState(false);
@@ -72,9 +72,12 @@ export function RunAnalysisCard({
         throw new Error("Analysis request failed.");
       }
 
-      const json = (await response.json()) as DealAnalysis;
-      setAnalysis(json);
-      consumeOne();
+      const json = (await response.json()) as {
+        analysis: DealAnalysis;
+        usage: { used: number; limit: number; remaining: number };
+      };
+      setAnalysis(json.analysis);
+      setUsage(json.usage);
       toast.success("Analysis complete.");
     } catch (error) {
       toast.error(
