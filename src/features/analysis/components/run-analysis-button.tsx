@@ -25,7 +25,7 @@ export function RunAnalysisCard({
   parsedDeckText: string;
   thesis: ThesisProfile | null;
 }) {
-  const { usage, setUsage } = useUsage();
+  const { usage, setUsage, refreshUsage } = useUsage();
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState<DealAnalysis | null>(initialAnalysis);
   const [showPaywall, setShowPaywall] = useState(false);
@@ -64,6 +64,7 @@ export function RunAnalysisCard({
       });
 
       if (response.status === 402) {
+        await refreshUsage();
         setShowPaywall(true);
         return;
       }

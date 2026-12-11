@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
 } from "react";
@@ -13,7 +14,6 @@ import { UsageCounter } from "@/lib/types";
 type UsageContextValue = {
   usage: UsageCounter;
   setUsage: (usage: UsageCounter) => void;
-  consumeOne: () => void;
   refreshUsage: () => Promise<void>;
 };
 
@@ -28,19 +28,12 @@ export function UsageProvider({
 }>) {
   const [usage, setUsage] = useState(initialUsage);
 
+  useEffect(() => {
+    setUsage(initialUsage);
+  }, [initialUsage]);
+
   const setUsageCounter = useCallback((next: UsageCounter) => {
     setUsage(next);
-  }, []);
-
-  const consumeOne = useCallback(() => {
-    setUsage((current) => {
-      const used = Math.min(current.limit, current.used + 1);
-      return {
-        used,
-        limit: current.limit,
-        remaining: Math.max(0, current.limit - used),
-      };
-    });
   }, []);
 
   const refreshUsage = useCallback(async () => {
@@ -56,9 +49,21 @@ export function UsageProvider({
     }
   }, []);
 
+  useEffect(() => {
+    function onVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        void refreshUsage();
+      }
+    }
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, [refreshUsage]);
+
   return (
     <UsageContext.Provider
-      value={{ usage, setUsage: setUsageCounter, consumeOne, refreshUsage }}
+      value={{ usage, setUsage: setUsageCounter, refreshUsage }}
     >
       {children}
     </UsageContext.Provider>
