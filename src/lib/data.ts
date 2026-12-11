@@ -1,9 +1,33 @@
 import { cookies } from "next/headers";
 
 import { DEMO_COOKIE_NAME, hasDemoCookie } from "@/lib/demo-auth";
-import { mockDeals, mockThesis, mockUsage } from "@/lib/mock-data";
+import { dealRelationsSelect, mapDealRow } from "@/lib/deal-mappers";
+import { applyMockOverridesToDeal } from "@/lib/mock-deal-overrides";
+import { mockDeals, mockThesis } from "@/lib/mock-data";
+import { getMockUsage } from "@/lib/mock-usage";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Deal, ThesisProfile, UsageCounter } from "@/lib/types";
+
+function withMockOverrides(deals: Deal[]) {
+  return deals.map((deal) => applyMockOverridesToDeal(deal));
+}
+
+export function usageFromRow(
+  usageData: { used: number; limit_count: number } | null | undefined,
+) {
+  if (!usageData) {
+    return getMockUsage();
+  }
+
+  const limit = usageData.limit_count as number;
+  const used = usageData.used as number;
+
+  return {
+    used,
+    limit,
+    remaining: Math.max(0, limit - used),
+  };
+}
 
 export async function loadDashboardData(): Promise<{
   deals: Deal[];
@@ -12,12 +36,22 @@ export async function loadDashboardData(): Promise<{
 }> {
   const cookieStore = cookies();
   if (hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value)) {
-    return { deals: mockDeals, thesis: mockThesis, usage: mockUsage };
+    const usage = getMockUsage();
+    return {
+      deals: withMockOverrides(mockDeals),
+      thesis: mockThesis,
+      usage,
+    };
   }
 
   const supabase = createServerSupabaseClient();
   if (!supabase) {
-    return { deals: mockDeals, thesis: mockThesis, usage: mockUsage };
+    const usage = getMockUsage();
+    return {
+      deals: withMockOverrides(mockDeals),
+      thesis: mockThesis,
+      usage,
+    };
   }
 
   const {
@@ -25,12 +59,16 @@ export async function loadDashboardData(): Promise<{
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { deals: [], thesis: null, usage: mockUsage };
+    return { deals: [], thesis: null, usage: getMockUsage() };
   }
 
   const [{ data: dealsData }, { data: thesisData }, { data: usageData }] =
     await Promise.all([
-      supabase.from("deals").select("*").eq("user_id", user.id),
+      supabase
+        .from("deals")
+        .select(dealRelationsSelect)
+        .eq("user_id", user.id)
+        .order("date_added", { ascending: false }),
       supabase.from("thesis").select("*").eq("user_id", user.id).maybeSingle(),
       supabase
         .from("usage_counters")
@@ -39,33 +77,29 @@ export async function loadDashboardData(): Promise<{
         .maybeSingle(),
     ]);
 
+  const usage = usageFromRow(usageData);
+
   return {
-    deals: (dealsData as Deal[]) ?? mockDeals,
-    thesis: (thesisData as ThesisProfile) ?? mockThesis,
-    usage:
-      usageData && "limit_count" in usageData
-        ? {
-            used: usageData.used as number,
-            limit: usageData.limit_count as number,
-            remaining: Math.max(
-              0,
-              (usageData.limit_count as number) - (usageData.used as number),
-            ),
-          }
-        : mockUsage,
+    deals: dealsData
+      ? dealsData.map((row) => mapDealRow(row, usage.remaining))
+      : [],
+    thesis: (thesisData as ThesisProfile) ?? null,
+    usage,
   };
 }
 
 export async function loadDealById(id: string) {
   const cookieStore = cookies();
   if (hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value)) {
-    return mockDeals.find((deal) => deal.id === id) ?? null;
+    const deal = mockDeals.find((item) => item.id === id) ?? null;
+    return deal ? applyMockOverridesToDeal(deal) : null;
   }
 
   const supabase = createServerSupabaseClient();
 
   if (!supabase) {
-    return mockDeals.find((deal) => deal.id === id) ?? null;
+    const deal = mockDeals.find((item) => item.id === id) ?? null;
+    return deal ? applyMockOverridesToDeal(deal) : null;
   }
 
   const {
@@ -76,12 +110,52 @@ export async function loadDealById(id: string) {
     return null;
   }
 
-  const { data } = await supabase
-    .from("deals")
-    .select("*")
-    .eq("id", id)
+  const [{ data }, { data: usageData }] = await Promise.all([
+    supabase
+      .from("deals")
+      .select(dealRelationsSelect)
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("usage_counters")
+      .select("used, limit_count")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
+
+  if (!data) {
+    return null;
+  }
+
+  const usage = usageFromRow(usageData);
+  return mapDealRow(data, usage.remaining);
+}
+
+export async function loadUsageCounter(): Promise<UsageCounter> {
+  const cookieStore = cookies();
+  if (hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value)) {
+    return getMockUsage();
+  }
+
+  const supabase = createServerSupabaseClient();
+  if (!supabase) {
+    return getMockUsage();
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return getMockUsage();
+  }
+
+  const { data: usageData } = await supabase
+    .from("usage_counters")
+    .select("used, limit_count")
     .eq("user_id", user.id)
     .maybeSingle();
 
-  return (data as Deal | null) ?? null;
+  return usageFromRow(usageData);
 }
