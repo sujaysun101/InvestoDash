@@ -46,6 +46,14 @@ export interface ActivityItem {
   timestamp: string;
 }
 
+export interface DealFile {
+  id: string;
+  file_name: string;
+  mime_type: string;
+  storage_path: string;
+  created_at: string;
+}
+
 export interface Deal {
   id: string;
   company_name: string;
@@ -59,6 +67,7 @@ export interface Deal {
   usage_remaining: number;
   activity: ActivityItem[];
   analysis: DealAnalysis | null;
+  files: DealFile[];
 }
 
 export interface UsageCounter {
