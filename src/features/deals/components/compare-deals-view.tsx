@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { CompareRadarChart } from "@/features/deals/components/compare-radar-chart";
 import { Deal } from "@/lib/types";
 
 export function CompareDealsView({ deals }: { deals: Deal[] }) {
@@ -109,6 +110,19 @@ export function CompareDealsView({ deals }: { deals: Deal[] }) {
               {deal.company_name}
             </Button>
           ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Score radar</CardTitle>
+          <CardDescription>
+            Overlay team, market, traction, and business-model scores for quick
+            visual comparison.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <CompareRadarChart deals={selectedDeals} />
         </CardContent>
       </Card>
 
