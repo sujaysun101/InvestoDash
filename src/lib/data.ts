@@ -2,15 +2,14 @@ import { cookies } from "next/headers";
 
 import { DEMO_COOKIE_NAME, hasDemoCookie } from "@/lib/demo-auth";
 import { dealRelationsSelect, mapDealRow } from "@/lib/deal-mappers";
-import { applyMockOverridesToDeal } from "@/lib/mock-deal-overrides";
-import { mockDeals, mockThesis } from "@/lib/mock-data";
+import {
+  getMockDealById,
+  listAllMockDeals,
+} from "@/lib/mock-deal-overrides";
+import { mockThesis } from "@/lib/mock-data";
 import { getMockUsage } from "@/lib/mock-usage";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { Deal, ThesisProfile, UsageCounter } from "@/lib/types";
-
-function withMockOverrides(deals: Deal[]) {
-  return deals.map((deal) => applyMockOverridesToDeal(deal));
-}
 
 export function usageFromRow(
   usageData: { used: number; limit_count: number } | null | undefined,
@@ -38,7 +37,7 @@ export async function loadDashboardData(): Promise<{
   if (hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value)) {
     const usage = getMockUsage();
     return {
-      deals: withMockOverrides(mockDeals),
+      deals: listAllMockDeals(),
       thesis: mockThesis,
       usage,
     };
@@ -48,7 +47,7 @@ export async function loadDashboardData(): Promise<{
   if (!supabase) {
     const usage = getMockUsage();
     return {
-      deals: withMockOverrides(mockDeals),
+      deals: listAllMockDeals(),
       thesis: mockThesis,
       usage,
     };
@@ -91,15 +90,13 @@ export async function loadDashboardData(): Promise<{
 export async function loadDealById(id: string) {
   const cookieStore = cookies();
   if (hasDemoCookie(cookieStore.get(DEMO_COOKIE_NAME)?.value)) {
-    const deal = mockDeals.find((item) => item.id === id) ?? null;
-    return deal ? applyMockOverridesToDeal(deal) : null;
+    return getMockDealById(id);
   }
 
   const supabase = createServerSupabaseClient();
 
   if (!supabase) {
-    const deal = mockDeals.find((item) => item.id === id) ?? null;
-    return deal ? applyMockOverridesToDeal(deal) : null;
+    return getMockDealById(id);
   }
 
   const {

@@ -1,6 +1,8 @@
 import { mockDeals } from "@/lib/mock-data";
+import { getMockUsage } from "@/lib/mock-usage";
 import {
   ActivityItem,
+  Deal,
   DealAnalysis,
   DealFile,
   PipelineStage,
@@ -21,6 +23,59 @@ type DealFieldPatch = Partial<{
 }>;
 
 const fieldsByDealId = new Map<string, DealFieldPatch>();
+const createdDealsById = new Map<string, Deal>();
+
+type CreateMockDealInput = {
+  company_name: string;
+  founder_name?: string;
+  website_url?: string;
+  stage: string;
+  sector: string;
+};
+
+export function createMockDeal(input: CreateMockDealInput): Deal {
+  const id = `deal-${crypto.randomUUID()}`;
+  const activity: ActivityItem = {
+    id: `mock-activity-${Date.now()}`,
+    title: "Deal added to pipeline",
+    note: `${input.company_name} was added to your inbox.`,
+    timestamp: new Date().toLocaleString(),
+  };
+
+  const deal: Deal = {
+    id,
+    company_name: input.company_name,
+    founder_name: input.founder_name ?? "",
+    website_url: input.website_url ?? "",
+    stage: input.stage,
+    sector: input.sector,
+    date_added: new Date().toISOString().slice(0, 10),
+    status: "Inbox",
+    notes_html: "",
+    usage_remaining: getMockUsage().remaining,
+    activity: [activity],
+    analysis: null,
+    files: [],
+  };
+
+  createdDealsById.set(id, deal);
+  return applyMockOverridesToDeal(deal);
+}
+
+export function listAllMockDeals(): Deal[] {
+  const created = Array.from(createdDealsById.values());
+  return [...created, ...mockDeals].map((deal) => applyMockOverridesToDeal(deal));
+}
+
+export function getMockDealById(dealId: string): Deal | null {
+  const created = createdDealsById.get(dealId);
+  if (created) {
+    return applyMockOverridesToDeal(created);
+  }
+
+  const base = mockDeals.find((deal) => deal.id === dealId);
+  return base ? applyMockOverridesToDeal(base) : null;
+}
 
 export function getMockDealAnalysis(dealId: string): DealAnalysis | null {
   return analysisByDealId.get(dealId) ?? null;

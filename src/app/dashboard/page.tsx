@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell";
+import { AddDealPanel } from "@/features/deals/components/add-deal-panel";
 import { DealBoard } from "@/features/deals/components/deal-board";
 import { PipelineSummary } from "@/features/deals/components/pipeline-summary";
 import { requireUser } from "@/lib/auth";
@@ -19,6 +20,7 @@ export default async function DashboardPage() {
             Track deals from inbox to invested.
           </h1>
         </section>
+        <AddDealPanel />
         <PipelineSummary deals={deals} />
         <DealBoard deals={deals} />
       </div>
