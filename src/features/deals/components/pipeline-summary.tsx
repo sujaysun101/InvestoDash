@@ -1,4 +1,7 @@
+import Link from "next/link";
+
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -51,11 +54,18 @@ export function PipelineSummary({ deals }: { deals: Deal[] }) {
       </div>
 
       <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Stage distribution</CardTitle>
-          <CardDescription>
-            {invested} invested · drag cards on the board below to move deals
-          </CardDescription>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 pb-3">
+          <div>
+            <CardTitle className="text-base">Stage distribution</CardTitle>
+            <CardDescription>
+              {invested} invested · drag cards on the board below to move deals
+            </CardDescription>
+          </div>
+          {analyzed >= 2 ? (
+            <Button asChild size="sm" variant="outline">
+              <Link href="/compare">Compare analyzed deals</Link>
+            </Button>
+          ) : null}
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           {stageCounts.map(({ stage, count }) => (
