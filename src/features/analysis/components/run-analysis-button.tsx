@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { useUsage } from "@/components/usage-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { AnalysisPanel } from "@/features/analysis/components/analysis-panel";
@@ -11,17 +12,20 @@ import { Deal, DealAnalysis, ThesisProfile } from "@/lib/types";
 
 export function RunAnalysisCard({
   deal,
+  companyName,
+  founderName,
   initialAnalysis,
   parsedDeckText,
   thesis,
-  usageRemaining,
 }: {
   deal: Deal;
+  companyName: string;
+  founderName: string;
   initialAnalysis: DealAnalysis | null;
   parsedDeckText: string;
   thesis: ThesisProfile | null;
-  usageRemaining: number;
 }) {
+  const { usage, setUsage, refreshUsage } = useUsage();
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState<DealAnalysis | null>(initialAnalysis);
   const [showPaywall, setShowPaywall] = useState(false);
@@ -38,7 +42,7 @@ export function RunAnalysisCard({
       return;
     }
 
-    if (usageRemaining <= 0) {
+    if (usage.remaining <= 0) {
       setShowPaywall(true);
       return;
     }
@@ -52,19 +56,29 @@ export function RunAnalysisCard({
         },
         body: JSON.stringify({
           dealId: deal.id,
-          companyName: deal.company_name,
-          founderName: deal.founder_name,
+          companyName,
+          founderName,
           extractedText: parsedDeckText,
           thesis,
         }),
       });
 
+      if (response.status === 402) {
+        await refreshUsage();
+        setShowPaywall(true);
+        return;
+      }
+
       if (!response.ok) {
         throw new Error("Analysis request failed.");
       }
 
-      const json = (await response.json()) as DealAnalysis;
-      setAnalysis(json);
+      const json = (await response.json()) as {
+        analysis: DealAnalysis;
+        usage: { used: number; limit: number; remaining: number };
+      };
+      setAnalysis(json.analysis);
+      setUsage(json.usage);
       toast.success("Analysis complete.");
     } catch (error) {
       toast.error(
