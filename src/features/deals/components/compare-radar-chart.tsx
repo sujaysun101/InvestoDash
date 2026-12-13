@@ -52,7 +52,11 @@ export function CompareRadarChart({ deals }: { deals: Deal[] }) {
   }, [dealsWithAnalysis]);
 
   if (deals.length < 2) {
-    return null;
+    return (
+      <p className="text-sm text-muted-foreground">
+        Select at least two deals above to see the score radar overlay.
+      </p>
+    );
   }
 
   if (dealsWithAnalysis.length < 2) {
