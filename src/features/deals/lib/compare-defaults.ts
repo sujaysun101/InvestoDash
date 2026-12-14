@@ -35,12 +35,12 @@ export function parseCompareDealIdsFromQuery(
   return validIds.slice(0, max);
 }
 
+/** Compare route path for a selection (query only when two or more deals). */
+export function buildComparePathFromIds(ids: string[]): string {
+  return ids.length >= 2 ? `/compare?deals=${ids.join(",")}` : "/compare";
+}
+
 /** Deep-link into compare with the best default selection for demos. */
 export function buildCompareHref(deals: Deal[], max = 4): string {
-  const ids = pickDefaultCompareDealIds(deals, max);
-  if (ids.length < 2) {
-    return "/compare";
-  }
-
-  return `/compare?deals=${ids.join(",")}`;
+  return buildComparePathFromIds(pickDefaultCompareDealIds(deals, max));
 }

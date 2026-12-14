@@ -23,7 +23,11 @@ import {
 } from "@/components/ui/table";
 import { CompareRadarChart } from "@/features/deals/components/compare-radar-chart";
 import { DownloadCompareButton } from "@/features/deals/components/download-compare-button";
-import { pickDefaultCompareDealIds } from "@/features/deals/lib/compare-defaults";
+import { CopyCompareLinkButton } from "@/features/deals/components/copy-compare-link-button";
+import {
+  buildComparePathFromIds,
+  pickDefaultCompareDealIds,
+} from "@/features/deals/lib/compare-defaults";
 import { Deal } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -132,11 +136,7 @@ export function CompareDealsView({
       return;
     }
 
-    const path =
-      selectedIds.length >= 2
-        ? `/compare?deals=${selectedIds.join(",")}`
-        : "/compare";
-    router.replace(path, { scroll: false });
+    router.replace(buildComparePathFromIds(selectedIds), { scroll: false });
   }, [router, selectedIds]);
 
   const selectedDeals = useMemo(
@@ -215,7 +215,10 @@ export function CompareDealsView({
               visual comparison.
             </CardDescription>
           </div>
-          <DownloadCompareButton deals={selectedDeals} />
+          <div className="flex flex-wrap gap-2">
+            <CopyCompareLinkButton selectedIds={selectedIds} />
+            <DownloadCompareButton deals={selectedDeals} />
+          </div>
         </CardHeader>
         <CardContent>
           <CompareRadarChart deals={selectedDeals} />

@@ -8,7 +8,7 @@ InvestoDash is an AI-powered deal OS for angel investors: a persistent CRM plus 
 - **AI diligence** — structured VC-style reports with thesis fit scoring and web research context
 - **Pipeline** — Kanban board from Inbox through Invested
 - **Deal room** — notes, files, activity timeline, and re-run analysis per deal
-- **Compare** — side-by-side scoring across 2–4 deals (share selections via `/compare?deals=id1,id2`)
+- **Compare** — side-by-side scoring across 2–4 deals (share via **Copy share link** or `/compare?deals=id1,id2`)
 - **Export** — download diligence reports as PDF
 
 ## Stack
