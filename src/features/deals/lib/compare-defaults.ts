@@ -4,5 +4,43 @@ import { Deal } from "@/lib/types";
 export function pickDefaultCompareDealIds(deals: Deal[], max = 4): string[] {
   const analyzed = deals.filter((deal) => deal.analysis != null);
   const pool = analyzed.length >= 2 ? analyzed : deals;
-  return pool.slice(0, Math.min(max, Math.max(2, pool.length))).map((deal) => deal.id);
+  return pool
+    .slice(0, Math.min(max, Math.max(2, pool.length)))
+    .map((deal) => deal.id);
+}
+
+export function parseCompareDealIdsFromQuery(
+  raw: string | undefined,
+  deals: Deal[],
+  max = 4,
+): string[] | null {
+  if (!raw?.trim()) {
+    return null;
+  }
+
+  const uniqueIds = Array.from(
+    new Set(
+      raw
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean),
+    ),
+  );
+
+  const validIds = uniqueIds.filter((id) => deals.some((deal) => deal.id === id));
+  if (validIds.length < 2) {
+    return null;
+  }
+
+  return validIds.slice(0, max);
+}
+
+/** Deep-link into compare with the best default selection for demos. */
+export function buildCompareHref(deals: Deal[], max = 4): string {
+  const ids = pickDefaultCompareDealIds(deals, max);
+  if (ids.length < 2) {
+    return "/compare";
+  }
+
+  return `/compare?deals=${ids.join(",")}`;
 }

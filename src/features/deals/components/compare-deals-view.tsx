@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -110,10 +111,33 @@ function leadingDealId(
   return winners.length === 1 ? winners[0].id : null;
 }
 
-export function CompareDealsView({ deals }: { deals: Deal[] }) {
+export function CompareDealsView({
+  deals,
+  initialSelectedIds,
+}: {
+  deals: Deal[];
+  initialSelectedIds?: string[];
+}) {
+  const router = useRouter();
+  const skippedInitialSync = useRef(false);
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
-    pickDefaultCompareDealIds(deals),
+    initialSelectedIds?.length
+      ? initialSelectedIds
+      : pickDefaultCompareDealIds(deals),
   );
+
+  useEffect(() => {
+    if (!skippedInitialSync.current) {
+      skippedInitialSync.current = true;
+      return;
+    }
+
+    const path =
+      selectedIds.length >= 2
+        ? `/compare?deals=${selectedIds.join(",")}`
+        : "/compare";
+    router.replace(path, { scroll: false });
+  }, [router, selectedIds]);
 
   const selectedDeals = useMemo(
     () => deals.filter((deal) => selectedIds.includes(deal.id)).slice(0, 4),

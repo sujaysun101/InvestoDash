@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { buildCompareHref } from "@/features/deals/lib/compare-defaults";
 import { PIPELINE_STAGES } from "@/lib/constants";
 import { Deal } from "@/lib/types";
 
@@ -63,7 +64,7 @@ export function PipelineSummary({ deals }: { deals: Deal[] }) {
           </div>
           {analyzed >= 2 ? (
             <Button asChild size="sm" variant="outline">
-              <Link href="/compare">Compare analyzed deals</Link>
+              <Link href={buildCompareHref(deals)}>Compare analyzed deals</Link>
             </Button>
           ) : null}
         </CardHeader>
