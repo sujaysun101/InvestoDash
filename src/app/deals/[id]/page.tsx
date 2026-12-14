@@ -16,7 +16,7 @@ export default async function DealPage({
     redirect("/login");
   }
 
-  const [{ thesis, usage }, deal] = await Promise.all([
+  const [{ thesis, usage, deals }, deal] = await Promise.all([
     loadDashboardData(),
     loadDealById(params.id),
   ]);
@@ -27,7 +27,7 @@ export default async function DealPage({
 
   return (
     <AppShell thesis={thesis} usage={usage} userEmail={user.email ?? null}>
-      <DealRoom deal={deal} thesis={thesis} />
+      <DealRoom deal={deal} pipelineDeals={deals} thesis={thesis} />
     </AppShell>
   );
 }

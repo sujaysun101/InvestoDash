@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Download, Globe } from "lucide-react";
+import { ArrowLeft, Download, GitCompareArrows, Globe } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DeckUpload } from "@/features/analysis/components/deck-upload";
 import { RunAnalysisCard } from "@/features/analysis/components/run-analysis-button";
+import { buildCompareHrefForDeal } from "@/features/deals/lib/compare-defaults";
 import { PIPELINE_STAGES } from "@/lib/constants";
 import {
   ActivityItem,
@@ -30,10 +31,13 @@ import {
 export function DealRoom({
   deal,
   thesis,
+  pipelineDeals,
 }: {
   deal: Deal;
   thesis: ThesisProfile | null;
+  pipelineDeals: Deal[];
 }) {
+  const compareHref = buildCompareHrefForDeal(deal, pipelineDeals);
   const [companyName, setCompanyName] = useState(deal.company_name);
   const [websiteUrl, setWebsiteUrl] = useState(deal.website_url);
   const [companyStage, setCompanyStage] = useState(deal.stage);
@@ -165,23 +169,33 @@ export function DealRoom({
             </p>
           </div>
         </div>
-        <Button
-          asChild={Boolean(websiteUrl.trim())}
-          disabled={!websiteUrl.trim()}
-          variant="outline"
-        >
-          {websiteUrl.trim() ? (
-            <a href={websiteUrl} rel="noreferrer" target="_blank">
-              <Globe />
-              Visit website
-            </a>
-          ) : (
-            <>
-              <Globe />
-              Visit website
-            </>
-          )}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {compareHref ? (
+            <Button asChild variant="secondary">
+              <Link href={compareHref}>
+                <GitCompareArrows />
+                Compare deals
+              </Link>
+            </Button>
+          ) : null}
+          <Button
+            asChild={Boolean(websiteUrl.trim())}
+            disabled={!websiteUrl.trim()}
+            variant="outline"
+          >
+            {websiteUrl.trim() ? (
+              <a href={websiteUrl} rel="noreferrer" target="_blank">
+                <Globe />
+                Visit website
+              </a>
+            ) : (
+              <>
+                <Globe />
+                Visit website
+              </>
+            )}
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">

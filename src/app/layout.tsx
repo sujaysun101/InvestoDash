@@ -18,8 +18,19 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "InvestoDash",
-  description: "Deal OS for angel investors",
+  title: {
+    default: "InvestoDash",
+    template: "%s · InvestoDash",
+  },
+  description:
+    "AI-powered deal OS for angel investors — diligence reports, thesis fit, pipeline, and side-by-side compare.",
+  openGraph: {
+    title: "InvestoDash",
+    description:
+      "Upload pitch decks, run VC-style diligence, and manage deal flow from inbox to invested.",
+    type: "website",
+    siteName: "InvestoDash",
+  },
 };
 
 export default function RootLayout({

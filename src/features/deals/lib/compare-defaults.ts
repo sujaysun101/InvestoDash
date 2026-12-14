@@ -44,3 +44,29 @@ export function buildComparePathFromIds(ids: string[]): string {
 export function buildCompareHref(deals: Deal[], max = 4): string {
   return buildComparePathFromIds(pickDefaultCompareDealIds(deals, max));
 }
+
+/** Compare view with this deal plus other analyzed deals (for deal room deep links). */
+export function buildCompareHrefForDeal(
+  deal: Deal,
+  deals: Deal[],
+  max = 4,
+): string | null {
+  if (!deal.analysis) {
+    return null;
+  }
+
+  const analyzed = deals.filter((item) => item.analysis != null);
+  if (analyzed.length < 2) {
+    return null;
+  }
+
+  const ids = [deal.id];
+  for (const item of analyzed) {
+    if (item.id === deal.id || ids.length >= max) {
+      continue;
+    }
+    ids.push(item.id);
+  }
+
+  return ids.length >= 2 ? buildComparePathFromIds(ids) : null;
+}
