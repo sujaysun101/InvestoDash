@@ -1,9 +1,16 @@
+import type { Metadata } from "next";
+
 import { AppShell } from "@/components/app-shell";
 import { AddDealPanel } from "@/features/deals/components/add-deal-panel";
 import { DealBoard } from "@/features/deals/components/deal-board";
 import { PipelineSummary } from "@/features/deals/components/pipeline-summary";
 import { requireUser } from "@/lib/auth";
 import { loadDashboardData } from "@/lib/data";
+
+export const metadata: Metadata = {
+  title: "Pipeline",
+  description: "Kanban deal flow from inbox through invested.",
+};
 
 export default async function DashboardPage() {
   const user = await requireUser();
