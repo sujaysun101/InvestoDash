@@ -9,12 +9,15 @@ function read(relPath) {
 
 const failures = [];
 
-const appShell = read("src/components/app-shell.tsx");
-if (!appShell.includes('href="/dashboard">Pipeline')) {
-  failures.push('App shell: "Pipeline" nav must link to /dashboard');
+const appShellNav = read("src/components/app-shell-nav.tsx");
+if (!appShellNav.includes('href: "/dashboard"') || !appShellNav.includes('label: "Pipeline"')) {
+  failures.push('App shell nav: "Pipeline" must link to /dashboard');
 }
-if (!appShell.includes('href="/compare">Compare Deals')) {
-  failures.push('App shell: "Compare Deals" nav must link to /compare');
+if (
+  !appShellNav.includes('href: "/compare"') ||
+  !appShellNav.includes('label: "Compare Deals"')
+) {
+  failures.push('App shell nav: "Compare Deals" must link to /compare');
 }
 
 const dashboardPage = read("src/app/dashboard/page.tsx");

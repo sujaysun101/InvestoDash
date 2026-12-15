@@ -36,6 +36,7 @@ Set in `.env.local`:
 | `ANTHROPIC_API_KEY` | Claude API key (server-only) |
 | `ANTHROPIC_MODEL` | e.g. `claude-sonnet-4-20250514` |
 | `ENABLE_INTERNAL_DEMO` | `true` to show demo login on `/login` |
+| `NEXT_PUBLIC_SITE_URL` | Canonical site URL for Open Graph / Twitter cards (defaults to production) |
 
 Apply migrations in `supabase/migrations/` to your Supabase project.
 

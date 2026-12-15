@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import {
@@ -11,6 +12,12 @@ import { ThesisOnboardingForm } from "@/features/auth/components/thesis-onboardi
 import { requireUser } from "@/lib/auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { THESIS_SECTORS } from "@/lib/constants";
+
+export const metadata: Metadata = {
+  title: "Investment thesis",
+  description:
+    "Define sectors, stage, check size, and geography so every diligence report includes thesis-fit scoring.",
+};
 
 export default async function OnboardingPage() {
   const user = await requireUser();
