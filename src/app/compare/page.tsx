@@ -51,7 +51,12 @@ export default async function ComparePage({
     parseCompareDealIdsFromQuery(searchParams.deals, deals) ?? undefined;
 
   return (
-    <AppShell thesis={thesis} usage={usage} userEmail={user.email ?? null}>
+    <AppShell
+      isDemoWorkspace={user.isDemo}
+      thesis={thesis}
+      usage={usage}
+      userEmail={user.email ?? null}
+    >
       <CompareDealsView deals={deals} initialSelectedIds={initialSelectedIds} />
     </AppShell>
   );

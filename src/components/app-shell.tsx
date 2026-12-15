@@ -11,15 +11,21 @@ export function AppShell({
   thesis,
   usage,
   userEmail,
+  isDemoWorkspace,
 }: Readonly<{
   children: React.ReactNode;
   thesis: ThesisProfile | null;
   usage: UsageCounter;
   userEmail: string | null;
+  isDemoWorkspace?: boolean;
 }>) {
   return (
     <UsageProvider initialUsage={usage}>
-      <AppShellLayout thesis={thesis} userEmail={userEmail}>
+      <AppShellLayout
+        isDemoWorkspace={isDemoWorkspace}
+        thesis={thesis}
+        userEmail={userEmail}
+      >
         {children}
       </AppShellLayout>
     </UsageProvider>
@@ -30,10 +36,12 @@ function AppShellLayout({
   children,
   thesis,
   userEmail,
+  isDemoWorkspace,
 }: Readonly<{
   children: React.ReactNode;
   thesis: ThesisProfile | null;
   userEmail: string | null;
+  isDemoWorkspace?: boolean;
 }>) {
   return (
     <div className="min-h-screen bg-background">
@@ -41,9 +49,16 @@ function AppShellLayout({
         <aside className="border-b border-border/70 bg-panel px-6 py-8 lg:border-b-0 lg:border-r">
           <div className="flex h-full flex-col gap-8">
             <div className="flex flex-col gap-3">
-              <p className="text-xs uppercase tracking-[0.35em] text-primary">
-                InvestoDash
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-xs uppercase tracking-[0.35em] text-primary">
+                  InvestoDash
+                </p>
+                {isDemoWorkspace ? (
+                  <Badge className="text-[10px] uppercase tracking-wide" variant="outline">
+                    Demo workspace
+                  </Badge>
+                ) : null}
+              </div>
               <div>
                 <h2 className="text-2xl font-semibold">Deal OS</h2>
                 <p className="mt-2 text-sm text-muted-foreground">

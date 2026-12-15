@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, FolderSearch } from "lucide-react";
 
@@ -9,6 +10,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+
+export const metadata: Metadata = {
+  title: "Page not found",
+  description: "This deal or route does not exist in your InvestoDash workspace.",
+};
 
 export default function NotFound() {
   return (

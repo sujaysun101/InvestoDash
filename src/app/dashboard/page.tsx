@@ -17,7 +17,12 @@ export default async function DashboardPage() {
   const { deals, thesis, usage } = await loadDashboardData();
 
   return (
-    <AppShell thesis={thesis} usage={usage} userEmail={user.email ?? null}>
+    <AppShell
+      isDemoWorkspace={user.isDemo}
+      thesis={thesis}
+      usage={usage}
+      userEmail={user.email ?? null}
+    >
       <div className="flex flex-col gap-8">
         <section className="flex flex-col gap-3">
           <p className="text-sm uppercase tracking-[0.3em] text-muted-foreground">

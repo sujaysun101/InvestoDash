@@ -51,7 +51,12 @@ export default async function DealPage({
   }
 
   return (
-    <AppShell thesis={thesis} usage={usage} userEmail={user.email ?? null}>
+    <AppShell
+      isDemoWorkspace={user.isDemo}
+      thesis={thesis}
+      usage={usage}
+      userEmail={user.email ?? null}
+    >
       <DealRoom deal={deal} pipelineDeals={deals} thesis={thesis} />
     </AppShell>
   );
