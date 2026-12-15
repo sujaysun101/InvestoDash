@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import {
@@ -11,6 +12,12 @@ import { AuthSessionRedirect } from "@/features/auth/components/auth-session-red
 import { AuthForm } from "@/features/auth/components/auth-form";
 import { getCurrentUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
+
+export const metadata: Metadata = {
+  title: "Sign in",
+  description:
+    "Sign in to manage your deal pipeline, run AI diligence, and compare opportunities.",
+};
 
 export default async function LoginPage() {
   const user = await getCurrentUser();
