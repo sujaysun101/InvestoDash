@@ -1,3 +1,4 @@
+import { FREE_TIER_ANALYSIS_LIMIT } from "@/lib/constants";
 import { Deal, ThesisProfile, UsageCounter } from "@/lib/types";
 
 export const mockThesis: ThesisProfile = {
@@ -11,8 +12,8 @@ export const mockThesis: ThesisProfile = {
 
 export const mockUsage: UsageCounter = {
   used: 2,
-  limit: 3,
-  remaining: 1,
+  limit: FREE_TIER_ANALYSIS_LIMIT,
+  remaining: FREE_TIER_ANALYSIS_LIMIT - 2,
 };
 
 export const mockDeals: Deal[] = [

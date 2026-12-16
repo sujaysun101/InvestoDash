@@ -1,11 +1,10 @@
+import { FREE_TIER_ANALYSIS_LIMIT } from "@/lib/constants";
 import { UsageCounter } from "@/lib/types";
-
-const FREE_TIER_LIMIT = 3;
 
 let mockUsed = 2;
 
 export function getMockUsage(): UsageCounter {
-  const limit = FREE_TIER_LIMIT;
+  const limit = FREE_TIER_ANALYSIS_LIMIT;
   const used = mockUsed;
   return {
     used,
@@ -15,7 +14,7 @@ export function getMockUsage(): UsageCounter {
 }
 
 export function incrementMockUsage(): UsageCounter {
-  if (mockUsed < FREE_TIER_LIMIT) {
+  if (mockUsed < FREE_TIER_ANALYSIS_LIMIT) {
     mockUsed += 1;
   }
   return getMockUsage();
