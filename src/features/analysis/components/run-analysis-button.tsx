@@ -117,7 +117,8 @@ export function RunAnalysisCard({
           <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="font-medium">
-                You&apos;ve used your 3 free analyses.
+                You&apos;ve used your {usage.limit} free{" "}
+                {usage.limit === 1 ? "analysis" : "analyses"}.
               </p>
               <p className="text-sm text-muted-foreground">
                 Subscribe to unlock unlimited deal flow — $49/month.

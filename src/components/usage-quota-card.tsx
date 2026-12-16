@@ -19,8 +19,8 @@ export function UsageQuotaCard() {
         </div>
         <p className="text-sm text-muted-foreground">
           {usage.remaining > 0
-            ? `${usage.remaining} analyses left before the paywall.`
-            : "Free tier exhausted. Prompt the subscription modal on next run."}
+            ? `${usage.remaining} free ${usage.remaining === 1 ? "analysis" : "analyses"} remaining on your plan.`
+            : "You've used all free analyses. Open a deal room and run analysis to see upgrade options."}
         </p>
       </CardContent>
     </Card>
