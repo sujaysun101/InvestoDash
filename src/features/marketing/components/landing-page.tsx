@@ -17,6 +17,7 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FREE_TIER_ANALYSIS_LIMIT } from "@/lib/constants";
 
 const featureCards = [
   {
@@ -294,7 +295,7 @@ export function LandingPage() {
               cta="Try Free"
               description="For angels exploring a faster first pass."
               features={[
-                "3 deck analyses",
+                `${FREE_TIER_ANALYSIS_LIMIT} deck analyses`,
                 "Basic diligence report",
                 "No account needed",
               ]}

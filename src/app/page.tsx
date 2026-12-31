@@ -1,8 +1,20 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { AuthSessionRedirect } from "@/features/auth/components/auth-session-redirect";
 import { LandingPage } from "@/features/marketing/components/landing-page";
 import { getCurrentUser } from "@/lib/auth";
+
+export const metadata: Metadata = {
+  title: "Review pitch decks like a VC",
+  description:
+    "InvestoDash generates structured diligence reports, thesis-fit scores, and a Kanban pipeline for angel investors.",
+  openGraph: {
+    title: "InvestoDash — AI deal OS for angels",
+    description:
+      "Upload a pitch deck and get a VC-style diligence report in about a minute.",
+  },
+};
 
 export default async function HomePage({
   searchParams,
