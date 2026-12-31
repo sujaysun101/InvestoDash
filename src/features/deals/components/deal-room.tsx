@@ -23,9 +23,13 @@ import { Deal, ThesisProfile } from "@/lib/types";
 export function DealRoom({
   deal,
   thesis,
+  usageRemaining,
+  usageLimit,
 }: {
   deal: Deal;
   thesis: ThesisProfile | null;
+  usageRemaining: number;
+  usageLimit: number;
 }) {
   const [notes, setNotes] = useState(deal.notes_html);
   const [status, setStatus] = useState(deal.status);
@@ -36,7 +40,7 @@ export function DealRoom({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-3">
           <Button asChild className="w-fit" variant="ghost">
-            <Link href="/">
+            <Link href="/dashboard">
               <ArrowLeft />
               Back to pipeline
             </Link>
@@ -134,7 +138,8 @@ export function DealRoom({
             initialAnalysis={deal.analysis}
             parsedDeckText={parsedDeckText}
             thesis={thesis}
-            usageRemaining={deal.usage_remaining}
+            usageLimit={usageLimit}
+            usageRemaining={usageRemaining}
           />
         </div>
 
