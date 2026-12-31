@@ -93,6 +93,15 @@ export const mockDeals: Deal[] = [
         "Public mentions suggest early fundraising momentum and confirm the founders' prior finance tooling backgrounds. Independent web context supports the general category thesis, though scale claims remain lightly substantiated.",
       analyzed_at: "2026-03-29T16:20:00.000Z",
     },
+    deck_files: [
+      {
+        id: "aurora-deck-1",
+        file_name: "Aurora-Ledger-Seed-Deck.pdf",
+        storage_path: "deal-aurora/demo/Aurora-Ledger-Seed-Deck.pdf",
+        mime_type: "application/pdf",
+        created_at: "2026-03-28T09:15:00.000Z",
+      },
+    ],
   },
   {
     id: "deal-lattice",
@@ -114,6 +123,7 @@ export const mockDeals: Deal[] = [
         note: "Cold inbound from founder. Interesting infra wedge but very early.",
       },
     ],
+    deck_files: [],
     analysis: null,
   },
   {
@@ -191,6 +201,7 @@ export const mockDeals: Deal[] = [
         "Public coverage appears to validate the company's provider workflow focus and early fundraising history. The web record supports market presence but does not independently verify all commercial efficiency claims.",
       analyzed_at: "2026-03-30T17:35:00.000Z",
     },
+    deck_files: [],
   },
   {
     id: "deal-summit",
@@ -212,6 +223,7 @@ export const mockDeals: Deal[] = [
         note: "Team is solid, but thesis fit and software leverage were not strong enough.",
       },
     ],
+    deck_files: [],
     analysis: null,
   },
   {
@@ -233,6 +245,7 @@ export const mockDeals: Deal[] = [
         note: "Initial deck looks strong. Need founder background and customer design partners.",
       },
     ],
+    deck_files: [],
     analysis: null,
   },
   {
@@ -254,6 +267,7 @@ export const mockDeals: Deal[] = [
         note: "Completed allocation with high conviction on team and distribution.",
       },
     ],
+    deck_files: [],
     analysis: null,
   },
 ];
