@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -7,8 +8,17 @@ import {
 } from "@/features/analysis/server/anthropic";
 import { buildThesisFit } from "@/features/analysis/server/thesis-fit";
 import { buildWebResearchSummary } from "@/features/analysis/server/web-research";
+import {
+  DEMO_COOKIE_NAME,
+  hasDemoCookie,
+} from "@/lib/demo-auth";
+import { setMockDealAnalysis } from "@/lib/mock-deal-overrides";
+import {
+  incrementMockUsage,
+  isMockUsageExhausted,
+} from "@/lib/mock-usage";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { ThesisProfile } from "@/lib/types";
+import { DealAnalysis, ThesisProfile } from "@/lib/types";
 
 const requestSchema = z.object({
   dealId: z.string(),
@@ -19,15 +29,42 @@ const requestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const cookieStore = cookies();
+  const isDemoSession = hasDemoCookie(
+    cookieStore.get(DEMO_COOKIE_NAME)?.value,
+  );
   const supabase = createServerSupabaseClient();
 
-  if (supabase) {
+  if (isDemoSession || !supabase) {
+    if (isMockUsageExhausted()) {
+      return NextResponse.json(
+        { error: "Free analysis limit reached." },
+        { status: 402 },
+      );
+    }
+  } else if (supabase) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { data: usageRow } = await supabase
+      .from("usage_counters")
+      .select("used, limit_count")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (
+      usageRow &&
+      (usageRow.used as number) >= (usageRow.limit_count as number)
+    ) {
+      return NextResponse.json(
+        { error: "Free analysis limit reached." },
+        { status: 402 },
+      );
     }
   }
 
@@ -43,14 +80,17 @@ export async function POST(request: Request) {
     body.founderName,
   );
 
-  const fullAnalysis = {
+  const fullAnalysis: DealAnalysis = {
     ...analysis,
     ...thesisFit,
     web_context: webContext,
     analyzed_at: new Date().toISOString(),
   };
 
-  if (supabase) {
+  if (isDemoSession || !supabase) {
+    setMockDealAnalysis(body.dealId, fullAnalysis);
+    incrementMockUsage();
+  } else if (supabase) {
     await supabase.from("deal_analysis").upsert({
       deal_id: body.dealId,
       executive_summary: fullAnalysis.executive_summary,
