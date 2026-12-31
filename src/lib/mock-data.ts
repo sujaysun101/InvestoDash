@@ -42,6 +42,7 @@ export const mockDeals: Deal[] = [
         note: "Scheduled 45-minute founder meeting for next Tuesday.",
       },
     ],
+    files: [],
     analysis: {
       executive_summary:
         "Aurora Ledger is building workflow-native treasury software for fast-moving finance teams. Early customer references and product clarity support a continued exploration path.",
@@ -114,6 +115,7 @@ export const mockDeals: Deal[] = [
         note: "Cold inbound from founder. Interesting infra wedge but very early.",
       },
     ],
+    files: [],
     analysis: null,
   },
   {
@@ -142,6 +144,7 @@ export const mockDeals: Deal[] = [
         note: "Good traction story, but implementation complexity remains a concern.",
       },
     ],
+    files: [],
     analysis: {
       executive_summary:
         "Orbit Health AI targets provider workflow automation with a credible enterprise story and meaningful commercial traction. Healthcare deployment complexity increases execution risk despite strong category demand.",
@@ -212,6 +215,7 @@ export const mockDeals: Deal[] = [
         note: "Team is solid, but thesis fit and software leverage were not strong enough.",
       },
     ],
+    files: [],
     analysis: null,
   },
   {
@@ -233,6 +237,7 @@ export const mockDeals: Deal[] = [
         note: "Initial deck looks strong. Need founder background and customer design partners.",
       },
     ],
+    files: [],
     analysis: null,
   },
   {
@@ -254,6 +259,7 @@ export const mockDeals: Deal[] = [
         note: "Completed allocation with high conviction on team and distribution.",
       },
     ],
+    files: [],
     analysis: null,
   },
 ];
