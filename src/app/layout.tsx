@@ -17,9 +17,32 @@ const geistMono = localFont({
   weight: "100 900",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ??
+  "https://investodash.vercel.app";
+
 export const metadata: Metadata = {
-  title: "InvestoDash",
-  description: "Deal OS for angel investors",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "InvestoDash",
+    template: "%s · InvestoDash",
+  },
+  description:
+    "AI-powered deal OS for angel investors — diligence reports, thesis fit, pipeline, and side-by-side compare.",
+  openGraph: {
+    title: "InvestoDash",
+    description:
+      "Upload pitch decks, run VC-style diligence, and manage deal flow from inbox to invested.",
+    type: "website",
+    siteName: "InvestoDash",
+    url: siteUrl,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "InvestoDash",
+    description:
+      "AI-powered deal OS for angel investors — diligence, thesis fit, and pipeline in one place.",
+  },
 };
 
 export default function RootLayout({
