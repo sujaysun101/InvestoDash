@@ -150,7 +150,7 @@ export function LandingPage() {
               icon={Upload}
               number="01"
               title="Upload pitch deck"
-              description="Drop in a PDF or PPTX from your inbox, scout, or founder intro thread."
+              description="Drop in a PDF from your inbox, scout, or founder intro thread."
             />
             <StepPanel
               icon={Brain}
