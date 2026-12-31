@@ -11,16 +11,22 @@ import { Deal, DealAnalysis, ThesisProfile } from "@/lib/types";
 
 export function RunAnalysisCard({
   deal,
+  companyName,
+  founderName,
   initialAnalysis,
   parsedDeckText,
   thesis,
   usageRemaining,
+  onUsageConsumed,
 }: {
   deal: Deal;
+  companyName: string;
+  founderName: string;
   initialAnalysis: DealAnalysis | null;
   parsedDeckText: string;
   thesis: ThesisProfile | null;
   usageRemaining: number;
+  onUsageConsumed?: () => void;
 }) {
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState<DealAnalysis | null>(initialAnalysis);
@@ -52,12 +58,17 @@ export function RunAnalysisCard({
         },
         body: JSON.stringify({
           dealId: deal.id,
-          companyName: deal.company_name,
-          founderName: deal.founder_name,
+          companyName,
+          founderName,
           extractedText: parsedDeckText,
           thesis,
         }),
       });
+
+      if (response.status === 402) {
+        setShowPaywall(true);
+        return;
+      }
 
       if (!response.ok) {
         throw new Error("Analysis request failed.");
@@ -65,6 +76,7 @@ export function RunAnalysisCard({
 
       const json = (await response.json()) as DealAnalysis;
       setAnalysis(json);
+      onUsageConsumed?.();
       toast.success("Analysis complete.");
     } catch (error) {
       toast.error(
