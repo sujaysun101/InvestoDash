@@ -6,13 +6,16 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { parseDeckPdf } from "@/features/analysis/lib/deck-parser";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
+import { DealFile } from "@/lib/types";
 
 export function DeckUpload({
   dealId,
   onDeckParsed,
+  onFileRegistered,
 }: {
   dealId: string;
   onDeckParsed: (text: string) => void;
+  onFileRegistered?: (file: DealFile) => void;
 }) {
   const [uploading, setUploading] = useState(false);
 
@@ -25,13 +28,32 @@ export function DeckUpload({
       const parsedText = await parseDeckPdf(file);
       onDeckParsed(parsedText);
 
+      const storagePath = `${dealId}/${Date.now()}-${file.name}`;
       const supabase = createBrowserSupabaseClient();
       if (supabase) {
-        const filePath = `${dealId}/${Date.now()}-${file.name}`;
-        await supabase.storage.from("pitch-decks").upload(filePath, file, {
+        await supabase.storage.from("pitch-decks").upload(storagePath, file, {
           upsert: true,
         });
       }
+
+      const metadataResponse = await fetch(`/api/deals/${dealId}/files`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          storagePath,
+          fileName: file.name,
+          mimeType: file.type || "application/pdf",
+        }),
+      });
+
+      if (!metadataResponse.ok) {
+        throw new Error("Could not save deck metadata");
+      }
+
+      const { file: savedFile } = (await metadataResponse.json()) as {
+        file: DealFile;
+      };
+      onFileRegistered?.(savedFile);
 
       toast.success("Deck uploaded and parsed.");
     } catch (error) {
@@ -40,6 +62,7 @@ export function DeckUpload({
       );
     } finally {
       setUploading(false);
+      event.target.value = "";
     }
   }
 
